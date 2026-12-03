@@ -32,6 +32,16 @@
 </a>
 {% endmacro %}
 
+{# Phone | Desktop switch. Every copy on a page shares one state (the
+   data-device attribute on <html>, saved in localStorage), so they all
+   stay in sync. CSS marks the active button before any script runs. #}
+{% macro deviceSwitch(extraClass="") %}
+<div class="format-tabs device-switch {{ extraClass }}" role="group" aria-label="Wallpaper format">
+  <button type="button" class="format-tab" data-device-set="mobile" aria-pressed="false">Phone</button>
+  <button type="button" class="format-tab" data-device-set="desktop" aria-pressed="false">Desktop</button>
+</div>
+{% endmacro %}
+
 {# Trending cards are the same card, so the look stays identical. #}
 {% macro trendingCard(w, loading="lazy") %}
 {{ wallpaperCard(w, "", loading) }}

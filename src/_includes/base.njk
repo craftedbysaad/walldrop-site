@@ -4,7 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07070b">
-<script>document.documentElement.classList.add('js');</script>
+<script>document.documentElement.classList.add('js');
+{# Phone | Desktop choice, set before first paint so the right grids show
+   with no flash. A saved choice wins; otherwise phones (under 768px) get
+   Phone. script.js reads and updates the same attribute. #}
+(function(){var d=null;try{d=localStorage.getItem('walldrop_device');}catch(e){}if(d!=='mobile'&&d!=='desktop'){d=window.innerWidth<768?'mobile':'desktop';}document.documentElement.setAttribute('data-device',d);})();</script>
 {% set baseTitle = seoTitle or title %}
 {% set pageTitle = (baseTitle + " — " + settings.title) if baseTitle else (settings.title + " — " + settings.tagline) %}
 {% set pageDescription = metaDescription or settings.description %}

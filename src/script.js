@@ -117,80 +117,53 @@ function observeReveals(root = document) {
 
 observeReveals();
 
-// Desktop / Mobile format tabs (Trending now, Latest drops).
-// We upload wallpapers in exactly two formats — 16:9 desktop and
-// 9:16 mobile — so each tabbed section just swaps which grid is
-// showing. On load we guess a sensible default from the screen
-// width (roughly: is this a phone or a desktop?), but that's only
-// ever used to set the INITIAL tab — once a visitor clicks a tab
-// themselves, their choice is never overridden automatically again.
-const PANEL_FADE_MS = 250;
+// ==========================================================
+// Phone | Desktop switch. One shared choice for the whole site, kept on
+// <html data-device="mobile|desktop"> (set before first paint by the
+// inline script in base.njk) and saved in localStorage when a visitor
+// picks one. CSS uses the attribute to show the matching grids
+// ([data-device-panel]) and mark the active button, so every switch on
+// the page, and every grid it controls, stays in sync automatically.
+// ==========================================================
+const DEVICE_KEY = 'walldrop_device';
 
-function setActivePanel(group, key, format) {
-  const buttons = group.querySelectorAll('.format-tab');
-  buttons.forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.format === format);
+function getDevice() {
+  const current = document.documentElement.getAttribute('data-device');
+  if (current === 'mobile' || current === 'desktop') return current;
+  return window.innerWidth < 768 ? 'mobile' : 'desktop';
+}
+
+function syncDeviceUI() {
+  const device = getDevice();
+  document.querySelectorAll('[data-device-set]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.deviceSet === device));
   });
+  // "View all" links point at a category in the chosen format.
+  document.querySelectorAll('[data-view-all]').forEach((link) => {
+    const href = device === 'desktop' ? link.dataset.hrefDesktop : link.dataset.hrefMobile;
+    if (href) link.setAttribute('href', href);
+  });
+}
 
-  // If this tab group has a "View all" link sitting next to it, point it
-  // at whichever format is now active instead of always the desktop page.
-  const titleActions = group.closest('.section-title-actions');
-  const viewAllLink = titleActions ? titleActions.querySelector('[data-view-all]') : null;
-  if (viewAllLink) {
-    const href = format === 'desktop' ? viewAllLink.dataset.hrefDesktop : viewAllLink.dataset.hrefMobile;
-    if (href) viewAllLink.setAttribute('href', href);
+function setDevice(device) {
+  if (device !== 'mobile' && device !== 'desktop') return;
+  document.documentElement.setAttribute('data-device', device);
+  try {
+    localStorage.setItem(DEVICE_KEY, device);
+  } catch (err) {
+    // Storage blocked: the choice still applies for this page view.
   }
-
-  document.querySelectorAll(`[data-panel-group="${key}"]`).forEach((panel) => {
-    const isMatch = panel.dataset.panel === `${key}-${format}`;
-    if (isMatch) {
-      panel.hidden = false;
-      // Force layout so the browser registers the "hidden" starting
-      // state before we flip to is-active — otherwise there's nothing
-      // for the opacity transition to animate from.
-      void panel.offsetWidth;
-      panel.classList.add('is-active');
-    } else if (panel.classList.contains('is-active')) {
-      panel.classList.remove('is-active');
-      window.setTimeout(() => {
-        if (!panel.classList.contains('is-active')) panel.hidden = true;
-      }, PANEL_FADE_MS);
-    } else {
-      panel.hidden = true;
-    }
-  });
+  syncDeviceUI();
+  document.dispatchEvent(new CustomEvent('walldrop:devicechange', { detail: device }));
 }
 
-const tabGroups = document.querySelectorAll('[data-tabs]');
-
-// "Trending now" and "Latest drops" have their own Desktop/Mobile toggle
-// each, but they're meant to read as one shared "which format am I
-// browsing" choice, not two independent ones — so instead of each group
-// tracking its own state, there's a single shared value here that every
-// group's buttons both read from and write to. Clicking Mobile on either
-// section's toggle flips homepageDeviceView, and every group (not just
-// the one clicked) re-applies that same value to its own buttons/panels.
-let homepageDeviceView = window.innerWidth >= 900 ? 'desktop' : 'mobile';
-
-function applyHomepageDeviceView() {
-  tabGroups.forEach((group) => {
-    setActivePanel(group, group.dataset.tabs, homepageDeviceView);
-  });
-}
-
-applyHomepageDeviceView();
-
-// After that, tabs only ever respond to clicks — no resize listener,
-// so a visitor's manual choice is never overridden mid-session.
-tabGroups.forEach((group) => {
-  group.querySelectorAll('.format-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.format === homepageDeviceView) return;
-      homepageDeviceView = btn.dataset.format;
-      applyHomepageDeviceView();
-    });
+document.querySelectorAll('[data-device-set]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.deviceSet !== getDevice()) setDevice(btn.dataset.deviceSet);
   });
 });
+
+syncDeviceUI();
 
 // ==========================================================
 // Category page — filter chips + sort dropdown (real filtering,
@@ -340,7 +313,7 @@ function renderWallpaperCard(item) {
   const hasImage = cardSrc ? ' has-image' : '';
   const glow = item.dominantColor || '#f5c877';
   const badge = item.label ? `<span class="res-badge">${escapeHtml(item.label)}</span>` : '';
-  return `<a href="${item.url}" class="wallpaper-card reveal" style="--glow:${escapeHtml(glow)}">
+  return `<a href="${item.url}" class="wallpaper-card reveal" style="--glow:${escapeHtml(glow)}" data-category="${escapeHtml(item.category)}">
       <div class="thumb ${ratio}${hasImage}">
         ${mediaMarkup(cardSrc, item.imageAlt || item.title, item.gradientClass, 'thumb-bg')}
         ${badge}
@@ -395,6 +368,61 @@ if (searchWallpapersEl) {
   const heading = document.getElementById('search-heading');
   const subheading = document.getElementById('search-subheading');
   const pageInput = document.getElementById('search-page-input');
+  const formatChips = Array.from(document.querySelectorAll('[data-format-filter]'));
+  const formatEmpty = document.getElementById('search-format-empty');
+  const formatEmptyText = document.getElementById('search-format-empty-text');
+  const formatShowAll = document.getElementById('search-format-show-all');
+
+  // Phone | Desktop | All filter. Starts from the visitor's saved Phone /
+  // Desktop choice; with none saved, phones get Phone and larger screens
+  // get All. Picking Phone or Desktop here also saves it site-wide.
+  let formatFilter = (() => {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(DEVICE_KEY);
+    } catch (err) {
+      saved = null;
+    }
+    if (saved === 'mobile' || saved === 'desktop') return saved;
+    return window.innerWidth < 768 ? 'mobile' : 'all';
+  })();
+
+  function applyFormatFilter() {
+    formatChips.forEach((chip) => {
+      const active = chip.dataset.formatFilter === formatFilter;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+    const cards = Array.from(searchWallpapersEl.querySelectorAll('.wallpaper-card'));
+    let visible = 0;
+    cards.forEach((card) => {
+      const show = formatFilter === 'all' || card.dataset.category === formatFilter;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    if (formatEmpty) {
+      formatEmpty.hidden = visible !== 0 || cards.length === 0;
+      const label = formatFilter === 'mobile' ? 'phone' : 'desktop';
+      if (formatEmptyText) formatEmptyText.textContent = `No ${label} wallpapers match this search.`;
+    }
+  }
+
+  formatChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      formatFilter = chip.dataset.formatFilter;
+      if (formatFilter !== 'all') setDevice(formatFilter);
+      applyFormatFilter();
+    });
+  });
+
+  if (formatShowAll) {
+    formatShowAll.addEventListener('click', () => {
+      formatFilter = 'all';
+      applyFormatFilter();
+    });
+  }
+
+  applyFormatFilter();
 
   function matchItem(item, needle) {
     const haystack = [item.title, item.category, item.subcategory, item.excerpt, ...(item.tags || [])]
@@ -445,6 +473,7 @@ if (searchWallpapersEl) {
 
         if (wallpapers.length) {
           searchWallpapersEl.innerHTML = wallpapers.map(renderWallpaperCard).join('');
+          applyFormatFilter();
           observeReveals(searchWallpapersEl);
           wallpapersSection.hidden = false;
         } else {

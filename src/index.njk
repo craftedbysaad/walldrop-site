@@ -3,7 +3,7 @@ layout: base.njk
 permalink: /index.html
 metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile — free, curated, and updated with new drops every week."
 ---
-{% from "partials/macros.njk" import wallpaperCard, trendingCard, articleCard with context %}
+{% from "partials/macros.njk" import wallpaperCard, trendingCard, articleCard, deviceSwitch with context %}
 
   <!-- ============ HERO ============ -->
   {# Up to five of the newest featured desktop wallpapers crossfade behind
@@ -72,33 +72,37 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
   </div>
   {% endif %}
 
-  <!-- ============ LATEST DROPS (desktop) ============ -->
+  <!-- ============ LATEST DROPS ============ -->
+  {# One section for both formats (this replaced the separate "Mobile
+     wallpapers" block). The Phone | Desktop switch picks which grid shows,
+     see [data-device-panel] in style.css. Phones see at most 8 cards
+     (data-limit-mobile), then the View all button. #}
   <section class="section reveal">
     <div class="section-inner">
       <div class="section-title-row">
         <h2 class="section-title">Latest drops</h2>
-        <a href="/category/desktop/4k/" class="view-all-link">View all <span aria-hidden="true">&rarr;</span></a>
+        <div class="section-title-actions">
+          {{ deviceSwitch("section-switch") }}
+          <a href="/category/desktop/4k/" class="view-all-link" data-view-all data-href-desktop="/category/desktop/4k/" data-href-mobile="/category/mobile/iphone/">View all <span aria-hidden="true">&rarr;</span></a>
+        </div>
       </div>
-      <div class="wallpaper-grid-desktop reveal-group">
-        {% for w in collections.latestDropsDesktop %}{{ wallpaperCard(w) }}{% endfor %}
+      <div data-device-panel="desktop">
+        <div class="wallpaper-grid-desktop reveal-group" data-limit-mobile="8">
+          {% for w in collections.latestDropsDesktop %}{{ wallpaperCard(w) }}{% endfor %}
+        </div>
+      </div>
+      {% if collections.latestDropsMobile.length %}
+      <div data-device-panel="mobile">
+        <div class="wallpaper-grid-mobile reveal-group" data-limit-mobile="8">
+          {% for w in collections.latestDropsMobile %}{{ wallpaperCard(w) }}{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <div class="section-more">
+        <a href="/category/desktop/4k/" class="view-all-btn" data-view-all data-href-desktop="/category/desktop/4k/" data-href-mobile="/category/mobile/iphone/">View all <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MOBILE WALLPAPERS ============ -->
-  {% if collections.latestDropsMobile.length %}
-  <section class="section reveal">
-    <div class="section-inner">
-      <div class="section-title-row">
-        <h2 class="section-title">Mobile wallpapers</h2>
-        <a href="/category/mobile/iphone/" class="view-all-link">View all <span aria-hidden="true">&rarr;</span></a>
-      </div>
-      <div class="wallpaper-grid-mobile reveal-group">
-        {% for w in collections.latestDropsMobile.slice(0, 8) %}{{ wallpaperCard(w) }}{% endfor %}
-      </div>
-    </div>
-  </section>
-  {% endif %}
 
   <!-- ============ EXPLORE BY CATEGORY ============ -->
   {# The eight most populated categories, each with its newest wallpaper as
@@ -113,7 +117,7 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
       </div>
       <div class="category-grid reveal-group">
         {% for c in topCats %}
-        <a href="{{ c.url }}" class="category-card reveal">
+        <a href="{{ c.url }}" class="category-card reveal" data-cat="{{ c.type }}/{{ c.slug }}">
           <div class="category-card-bg" style="background-image:url('{{ c.cover }}')"></div>
           <div class="category-card-scrim" aria-hidden="true"></div>
           <div class="category-card-info">
@@ -134,24 +138,25 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
       <div class="section-title-row">
         <h2 class="section-title">Trending now</h2>
         <div class="section-title-actions">
-          <div class="format-tabs" data-tabs="trending">
-            <button class="format-tab" data-format="desktop">Desktop</button>
-            <button class="format-tab" data-format="mobile">Mobile</button>
-          </div>
+          {{ deviceSwitch("section-switch") }}
           <a href="/category/desktop/4k/" class="view-all-link" data-view-all data-href-desktop="/category/desktop/4k/" data-href-mobile="/category/mobile/iphone/">View all <span aria-hidden="true">&rarr;</span></a>
         </div>
       </div>
 
-      <div class="tab-panel" data-panel-group="trending" data-panel="trending-desktop">
-        <div class="trending-grid-desktop reveal-group">
+      <div data-device-panel="desktop">
+        <div class="trending-grid-desktop reveal-group" data-limit-mobile="6">
           {% for w in collections.trendingDesktop %}{{ trendingCard(w) }}{% endfor %}
         </div>
       </div>
 
-      <div class="tab-panel" data-panel-group="trending" data-panel="trending-mobile">
-        <div class="trending-grid-mobile reveal-group">
+      <div data-device-panel="mobile">
+        <div class="trending-grid-mobile reveal-group" data-limit-mobile="6">
           {% for w in collections.trendingMobile %}{{ trendingCard(w) }}{% endfor %}
         </div>
+      </div>
+
+      <div class="section-more">
+        <a href="/category/desktop/4k/" class="view-all-btn" data-view-all data-href-desktop="/category/desktop/4k/" data-href-mobile="/category/mobile/iphone/">View all <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
   </section>
