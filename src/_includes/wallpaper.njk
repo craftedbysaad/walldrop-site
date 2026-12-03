@@ -48,7 +48,11 @@ layout: base.njk
           {% set downloadLabel = "Download" + (" " + imageMeta.label if imageMeta else "") %}
           <div class="download-row">
             {% if image %}
-            <a href="{{ image }}" download="{{ slug }}-walldrop4k.{{ imageMeta.ext if imageMeta else 'jpg' }}" class="btn btn-primary btn-large">{{ downloadLabel }}</a>
+            {# Saved as walldrop4k-{slug}-{width}x{height}.{ext}, not the
+               uploaded file's own name. #}
+            {% set dlSize = ("-" + imageMeta.width + "x" + imageMeta.height) if imageMeta else "" %}
+            {% set dlExt = (imageMeta.ext if imageMeta else (image | lower).split('.') | last) | replace("jpeg", "jpg") %}
+            <a href="{{ image }}" download="walldrop4k-{{ page.fileSlug }}{{ dlSize }}.{{ dlExt }}" class="btn btn-primary btn-large">{{ downloadLabel }}</a>
             {% else %}
             <button class="btn btn-primary btn-large" disabled style="opacity: 0.5; cursor: not-allowed;">{{ downloadLabel }}</button>
             {% endif %}

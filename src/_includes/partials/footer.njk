@@ -46,8 +46,8 @@
         {% endif %}
       </div>
       <div class="footer-col">
-        <h4 class="footer-col-title">Explore</h4>
-        <ul>
+        <h4 class="footer-col-title"><button type="button" class="footer-toggle" aria-controls="footer-list-explore">Explore<span class="footer-toggle-icon" aria-hidden="true"></span></button></h4>
+        <ul id="footer-list-explore">
           {% for slug in categories.footerDesktop.slice(0, 3) %}
           {% if occupiedCategories["desktop/" + slug] %}
           {% set cat = categories.desktop | findBySlug(slug) %}
@@ -63,8 +63,8 @@
         </ul>
       </div>
       <div class="footer-col">
-        <h4 class="footer-col-title">Resources</h4>
-        <ul>
+        <h4 class="footer-col-title"><button type="button" class="footer-toggle" aria-controls="footer-list-resources">Resources<span class="footer-toggle-icon" aria-hidden="true"></span></button></h4>
+        <ul id="footer-list-resources">
           <li><a href="/articles/">Articles</a></li>
           <li><a href="/favorites/">Favorites</a></li>
           <li><a href="/search/">Search</a></li>
@@ -73,8 +73,8 @@
         </ul>
       </div>
       <div class="footer-col">
-        <h4 class="footer-col-title">Legal</h4>
-        <ul>
+        <h4 class="footer-col-title"><button type="button" class="footer-toggle" aria-controls="footer-list-legal">Legal<span class="footer-toggle-icon" aria-hidden="true"></span></button></h4>
+        <ul id="footer-list-legal">
           <li><a href="/privacy/">Privacy Policy</a></li>
           <li><a href="/dmca/">DMCA</a></li>
           <li><a href="/terms/">Terms</a></li>

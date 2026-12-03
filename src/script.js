@@ -11,21 +11,34 @@ const hamburgerBtn = document.getElementById('hamburger-btn');
 const mobileNav = document.getElementById('mobile-nav');
 const mobileNavClose = document.getElementById('mobile-nav-close');
 
+// The menu is a drawer over a dimmed overlay (the .mobile-nav element
+// itself). Scroll is locked on both <html> and <body>, since mobile Safari
+// ignores overflow:hidden on body alone.
 function openMobileNav() {
   mobileNav.classList.add('is-open');
   mobileNav.setAttribute('aria-hidden', 'false');
   hamburgerBtn.classList.add('is-active');
   hamburgerBtn.setAttribute('aria-expanded', 'true');
+  document.documentElement.classList.add('no-scroll');
   document.body.classList.add('no-scroll');
+  mobileNavClose.focus({ preventScroll: true });
 }
 
 function closeMobileNav() {
+  const wasOpen = mobileNav.classList.contains('is-open');
   mobileNav.classList.remove('is-open');
   mobileNav.setAttribute('aria-hidden', 'true');
   hamburgerBtn.classList.remove('is-active');
   hamburgerBtn.setAttribute('aria-expanded', 'false');
+  document.documentElement.classList.remove('no-scroll');
   document.body.classList.remove('no-scroll');
+  if (wasOpen && mobileNav.contains(document.activeElement)) hamburgerBtn.focus({ preventScroll: true });
 }
+
+// A tap on the dimmed overlay (outside the drawer) closes the menu.
+mobileNav.addEventListener('click', (event) => {
+  if (event.target === mobileNav) closeMobileNav();
+});
 
 hamburgerBtn.addEventListener('click', () => {
   if (mobileNav.classList.contains('is-open')) {
@@ -70,6 +83,37 @@ accordionToggles.forEach((toggle) => {
   });
 });
 
+// Footer link groups fold into accordions on phones (all closed to start)
+// so the footer stays short. On wider screens they're plain titles and the
+// buttons are taken out of the tab order.
+(function initFooterAccordions() {
+  const toggles = document.querySelectorAll('.footer-toggle');
+  if (!toggles.length) return;
+  const mq = window.matchMedia('(max-width: 767px)');
+  function apply() {
+    toggles.forEach((btn) => {
+      const col = btn.closest('.footer-col');
+      if (mq.matches) {
+        btn.removeAttribute('tabindex');
+        btn.setAttribute('aria-expanded', String(col.classList.contains('is-open')));
+      } else {
+        btn.setAttribute('tabindex', '-1');
+        btn.removeAttribute('aria-expanded');
+      }
+    });
+  }
+  toggles.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!mq.matches) return;
+      const col = btn.closest('.footer-col');
+      col.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(col.classList.contains('is-open')));
+    });
+  });
+  apply();
+  mq.addEventListener('change', apply);
+})();
+
 // Floating header — stays the plain transparent pill look at the very
 // top of the page, but gets a full-width backdrop (see .is-scrolled in
 // style.css) once the page has actually scrolled, so content passing
@@ -101,7 +145,9 @@ const revealObserver = new IntersectionObserver(
   // on-screen row of cards never satisfies on short mobile viewports —
   // they'd sit stuck at opacity 0 until scrolled well past the fold.
   // threshold 0 fires as soon as any part of the section is on screen.
-  { threshold: 0 }
+  // The positive bottom margin fires it a little BEFORE the element reaches
+  // the screen, so fast scrolling doesn't catch blank, still-fading areas.
+  { threshold: 0, rootMargin: '0px 0px 5% 0px' }
 );
 
 // Stagger siblings inside a .reveal-group, then watch every .reveal element
@@ -109,7 +155,7 @@ const revealObserver = new IntersectionObserver(
 function observeReveals(root = document) {
   root.querySelectorAll('.reveal-group').forEach((group) => {
     Array.from(group.children).forEach((child, i) => {
-      child.style.setProperty('--d', `${Math.min(i, 8) * 0.07}s`);
+      child.style.setProperty('--d', `${Math.min(i, 8) * 0.035}s`);
     });
   });
   root.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => revealObserver.observe(el));
@@ -298,8 +344,8 @@ if (chipRow && wallpaperGrid) {
 // data object -> the same markup/classes as wallpaperCard in
 // macros.njk" instead of two copies drifting apart.
 // ==========================================================
-const downloadIconSvg =
-  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M4 19h16"></path></svg>';
+const heartIconSvg =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>';
 
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, (c) => ({
@@ -320,8 +366,8 @@ function mediaMarkup(src, alt, gradientClass, cssClass) {
   return `<div class="${cssClass} ${gradientClass || 'grad-1'}"></div>`;
 }
 
-// Same card as wallpaperCard in macros.njk: title only, with the resolution
-// badge and download icon shown on hover, and the wallpaper's own glow.
+// Same card as wallpaperCard in macros.njk: a wrapper div holding the link
+// and a sibling Save heart, with the resolution badge shown on hover.
 function renderWallpaperCard(item) {
   const ratio = item.category === 'desktop' ? 'ratio-16-9' : 'ratio-9-16';
   // Cards show the thumbnail (falls back to the full image) — the full
@@ -331,16 +377,45 @@ function renderWallpaperCard(item) {
   const hasImage = cardSrc ? ' has-image' : '';
   const glow = item.dominantColor || '#f5c877';
   const badge = item.label ? `<span class="res-badge">${escapeHtml(item.label)}</span>` : '';
-  return `<a href="${item.url}" class="wallpaper-card reveal" style="--glow:${escapeHtml(glow)}" data-category="${escapeHtml(item.category)}">
-      <div class="thumb ${ratio}${hasImage}">
-        ${mediaMarkup(cardSrc, item.imageAlt || item.title, item.gradientClass, 'thumb-bg')}
-        ${badge}
-        <span class="download-btn" aria-hidden="true">${downloadIconSvg}</span>
-      </div>
-      <div class="card-info">
-        <h3 class="card-title">${escapeHtml(item.title)}</h3>
-      </div>
-    </a>`;
+  // Favorites ids are the wallpaper's file slug, the last part of its URL.
+  const slug = item.slug || String(item.url || '').split('/').filter(Boolean).pop() || '';
+  return `<div class="wallpaper-card reveal" style="--glow:${escapeHtml(glow)}" data-category="${escapeHtml(item.category)}">
+      <a href="${item.url}" class="card-link">
+        <div class="thumb ${ratio}${hasImage}">
+          ${mediaMarkup(cardSrc, item.imageAlt || item.title, item.gradientClass, 'thumb-bg')}
+          ${badge}
+        </div>
+        <div class="card-info">
+          <h3 class="card-title">${escapeHtml(item.title)}</h3>
+        </div>
+      </a>
+      <button type="button" class="card-save" data-save-id="${escapeHtml(slug)}" aria-label="Save wallpaper" aria-pressed="false">${heartIconSvg}</button>
+    </div>`;
+}
+
+// Search results and favorites mix portrait and landscape wallpapers. In
+// one grid, a landscape card next to a tall portrait card leaves a big
+// empty gap, so they're rendered as two groups instead, each in its own
+// grid: Phone (9:16) and Desktop (16:9). The visitor's current Phone |
+// Desktop choice goes first.
+function renderGroupedCards(items, container) {
+  const groups = [
+    { key: 'mobile', title: 'Phone', gridClass: 'wallpaper-grid-mobile' },
+    { key: 'desktop', title: 'Desktop', gridClass: 'wallpaper-grid-desktop' },
+  ];
+  if (getDevice() === 'desktop') groups.reverse();
+  container.innerHTML = groups
+    .map((g) => {
+      const list = items.filter((item) => (item.category === 'desktop' ? 'desktop' : 'mobile') === g.key);
+      if (!list.length) return '';
+      return `<div class="result-group" data-group="${g.key}">
+          <h3 class="result-group-title">${g.title} <span class="result-group-count">${list.length}</span></h3>
+          <div class="${g.gridClass} reveal-group">${list.map(renderWallpaperCard).join('')}</div>
+        </div>`;
+    })
+    .join('');
+  syncCardSaves(container);
+  observeReveals(container);
 }
 
 // Fetches /wallpapers-index.json once and caches the promise — the
@@ -411,15 +486,17 @@ if (searchWallpapersEl) {
       chip.classList.toggle('is-active', active);
       chip.setAttribute('aria-pressed', String(active));
     });
-    const cards = Array.from(searchWallpapersEl.querySelectorAll('.wallpaper-card'));
+    const groups = Array.from(searchWallpapersEl.querySelectorAll('.result-group'));
     let visible = 0;
-    cards.forEach((card) => {
-      const show = formatFilter === 'all' || card.dataset.category === formatFilter;
-      card.hidden = !show;
-      if (show) visible += 1;
+    groups.forEach((group) => {
+      const show = formatFilter === 'all' || group.dataset.group === formatFilter;
+      group.hidden = !show;
+      if (show) visible += group.querySelectorAll('.wallpaper-card').length;
     });
+    // Group headings only matter when both groups can show.
+    searchWallpapersEl.classList.toggle('is-filtered', formatFilter !== 'all');
     if (formatEmpty) {
-      formatEmpty.hidden = visible !== 0 || cards.length === 0;
+      formatEmpty.hidden = visible !== 0 || groups.length === 0;
       const label = formatFilter === 'mobile' ? 'phone' : 'desktop';
       if (formatEmptyText) formatEmptyText.textContent = `No ${label} wallpapers match this search.`;
     }
@@ -490,9 +567,8 @@ if (searchWallpapersEl) {
         }
 
         if (wallpapers.length) {
-          searchWallpapersEl.innerHTML = wallpapers.map(renderWallpaperCard).join('');
+          renderGroupedCards(wallpapers, searchWallpapersEl);
           applyFormatFilter();
-          observeReveals(searchWallpapersEl);
           wallpapersSection.hidden = false;
         } else {
           wallpapersSection.hidden = true;
@@ -565,8 +641,48 @@ if (saveBtn) {
     }
     setFavorites(favorites);
     applySavedState(existingIndex === -1);
+    syncCardSaves();
   });
 }
+
+// ==========================================================
+// Card Save hearts — the heart on every wallpaper card. Uses the same
+// favorites list as the detail page's heart, so a wallpaper saved from a
+// card shows up on /favorites/. The button sits next to the card's link,
+// not inside it, and the click is stopped so it never opens the page.
+// One delegated listener covers server-rendered cards and the ones search
+// and favorites render later.
+// ==========================================================
+function syncCardSaves(root = document) {
+  const saved = new Set(getFavorites());
+  root.querySelectorAll('.card-save[data-save-id]').forEach((btn) => {
+    const isSaved = saved.has(btn.dataset.saveId);
+    btn.classList.toggle('is-saved', isSaved);
+    btn.setAttribute('aria-pressed', String(isSaved));
+  });
+}
+
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest('.card-save[data-save-id]');
+  if (!btn) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const id = btn.dataset.saveId;
+  const favorites = getFavorites();
+  const index = favorites.indexOf(id);
+  if (index === -1) favorites.push(id);
+  else favorites.splice(index, 1);
+  setFavorites(favorites);
+  // Every card for this wallpaper on the page (it can appear in more than
+  // one grid), plus the detail page's own heart if present.
+  syncCardSaves();
+  if (saveBtn && saveBtn.dataset.wallpaperId === id) {
+    saveBtn.classList.toggle('is-saved', index === -1);
+    saveBtn.setAttribute('aria-pressed', String(index === -1));
+  }
+});
+
+syncCardSaves();
 
 // The /favorites/ listing page itself.
 const favoritesGrid = document.getElementById('favorites-grid');
@@ -589,8 +705,7 @@ if (favoritesGrid) {
           favoritesEmpty.hidden = false;
           return;
         }
-        favoritesGrid.innerHTML = matches.map(renderWallpaperCard).join('');
-        observeReveals(favoritesGrid);
+        renderGroupedCards(matches, favoritesGrid);
       })
       .catch(() => {
         favoritesEmpty.hidden = false;

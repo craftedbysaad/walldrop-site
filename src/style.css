@@ -499,27 +499,48 @@ p {
 .hamburger.is-active span:nth-child(2) { opacity: 0; }
 .hamburger.is-active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
-/* Mobile menu: a full-height panel that slides in from the right */
+/* Mobile menu: a drawer that slides in from the right over a dimmed
+   overlay. Tapping the overlay, the X, or pressing Escape closes it, and
+   the page behind can't scroll while it's open (script.js). */
 .mobile-nav {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: var(--bg);
-  transform: translateX(100%);
+  background: rgba(3, 3, 6, 0.62);
+  opacity: 0;
   visibility: hidden;
-  transition: transform 0.4s var(--ease), visibility 0s linear 0.4s;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
 
 .mobile-nav.is-open {
-  transform: none;
+  opacity: 1;
   visibility: visible;
-  transition: transform 0.4s var(--ease), visibility 0s;
+  transition: opacity 0.3s ease, visibility 0s;
 }
 
 .mobile-nav-inner {
-  height: 100%;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(86vw, 360px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px 20px 40px;
+  background: var(--bg);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: -24px 0 48px rgba(0, 0, 0, 0.45);
+  transform: translateX(100%);
+  transition: transform 0.35s var(--ease);
+}
+
+.mobile-nav.is-open .mobile-nav-inner {
+  transform: none;
+}
+
+html.no-scroll,
+html.no-scroll body {
+  overflow: hidden;
 }
 
 .mobile-nav-header {
@@ -534,8 +555,8 @@ p {
   height: 44px;
   display: inline-grid;
   place-items: center;
-  background: none;
-  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
   color: var(--text);
   cursor: pointer;
@@ -1106,27 +1127,56 @@ p {
   backdrop-filter: blur(6px);
 }
 
-.download-btn {
+/* The card's link fills the card; the Save heart is a sibling button laid
+   over the top-right corner (see wallpaperCard in macros.njk). */
+.card-link {
+  display: block;
+  border-radius: 16px;
+}
+
+/* Save heart: 40x40 tap area. On mouse devices it slides in on hover like
+   the badge; on touch it's always shown. Filled gold once saved, and a
+   saved heart always stays visible. */
+.card-save {
   position: absolute;
-  z-index: 3;
-  top: 10px;
-  right: 10px;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 50%;
-  background: #fff;
-  color: #000;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
   opacity: 0;
   transform: translateY(-8px) scale(0.8);
-  transition: opacity 0.35s, transform 0.35s var(--ease);
+  transition: opacity 0.35s, transform 0.35s var(--ease), color 0.2s, background 0.2s;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.card-save:hover {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.card-save.is-saved {
+  color: var(--acc);
+  border-color: rgba(245, 200, 119, 0.55);
+}
+
+.card-save.is-saved svg {
+  fill: currentColor;
 }
 
 .wallpaper-card:hover .res-badge,
-.wallpaper-card:focus-visible .res-badge,
-.wallpaper-card:hover .download-btn,
-.wallpaper-card:focus-visible .download-btn {
+.wallpaper-card:focus-within .res-badge,
+.wallpaper-card:hover .card-save,
+.wallpaper-card:focus-within .card-save,
+.card-save.is-saved {
   opacity: 1;
   transform: none;
 }
@@ -2084,13 +2134,13 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
    cards is never overridden. --d staggers siblings within a group. */
 .js .reveal.is-visible {
   opacity: 1;
-  animation: reveal-in 0.7s var(--ease) var(--d, 0s) both;
+  animation: reveal-in 0.3s var(--ease) var(--d, 0s) both;
 }
 
 @keyframes reveal-in {
   from {
     opacity: 0;
-    translate: 0 28px;
+    translate: 0 12px;
   }
   to {
     opacity: 1;
@@ -2196,6 +2246,187 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   }
 }
 
+/* ---------- Grouped results (search, favorites) ----------
+   Portrait and landscape wallpapers get separate grids, so a short
+   landscape card never sits beside a tall portrait one with a gap under it.
+   Every grid also top-aligns its cards as a safeguard. */
+.wallpaper-grid-desktop,
+.trending-grid-desktop,
+.wallpaper-grid-mobile,
+.trending-grid-mobile {
+  align-items: start;
+}
+
+.result-group + .result-group {
+  margin-top: 32px;
+}
+
+.result-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.result-group-count {
+  font: 500 12px var(--body);
+  color: var(--muted);
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+
+.result-groups.is-filtered .result-group-title {
+  display: none;
+}
+
+/* ---------- "View all" links: pill style ---------- */
+.view-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.view-all-link:hover {
+  border-color: var(--acc);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- Footer accordions ----------
+   On wider screens the toggle is just the column title. */
+.footer-toggle {
+  display: inline;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.footer-toggle-icon {
+  display: none;
+}
+
+/* ---------- Phones: 44px tap targets, compact footer ---------- */
+@media (max-width: 767px) {
+  .view-all-link,
+  .pill,
+  .chip,
+  .format-tab,
+  .sort-select,
+  .header-actions .icon-btn,
+  .hamburger {
+    min-height: 44px;
+  }
+  .header-actions .icon-btn,
+  .hamburger {
+    width: 44px;
+    height: 44px;
+  }
+  .header-actions {
+    gap: 0;
+  }
+  .breadcrumb {
+    margin-bottom: 8px;
+    gap: 4px 8px;
+  }
+  .breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .breadcrumb a:first-child {
+    justify-content: flex-start;
+  }
+  .search-bar-input {
+    min-height: 44px;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+  }
+  .logo {
+    min-height: 44px;
+  }
+  .legal-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-footer {
+    margin-top: 48px;
+    padding: 36px 0 24px;
+  }
+  .footer-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .footer-brand {
+    margin-bottom: 12px;
+  }
+  .footer-col-title {
+    margin: 0;
+  }
+  .footer-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .footer-toggle-icon {
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 0.25s var(--ease);
+  }
+  .footer-col.is-open .footer-toggle-icon {
+    transform: rotate(225deg) translateY(-2px);
+  }
+  .js .footer-col:not(.footer-brand):not(.is-open) ul {
+    display: none;
+  }
+  .footer-col ul {
+    gap: 0;
+    padding: 4px 0 8px;
+  }
+  .footer-col ul a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Category pills: one sideways-scrolling row. */
+  .footer-tags {
+    flex-wrap: nowrap;
+    margin: 20px -20px 0;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .footer-tags::-webkit-scrollbar {
+    display: none;
+  }
+  .footer-tags .pill {
+    flex: none;
+  }
+}
+
 /* Images fade in once they load. Only applies when JavaScript is running
    (the .js class), so without it every image shows straight away. */
 .js img.thumb-bg,
@@ -2218,19 +2449,19 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   .logo-text {
     font-size: 18px;
   }
-  .header-actions .icon-btn {
-    width: 36px;
-    height: 36px;
+  .logo {
+    gap: 6px;
   }
-  .hamburger {
-    width: 40px;
+  .logo-icon {
+    width: 42px;
+    height: 28px;
   }
 }
 
-/* Touch devices have no hover, so the badge and download icon stay visible */
+/* Touch devices have no hover, so the badge and Save heart stay visible */
 @media (hover: none) {
   .res-badge,
-  .download-btn {
+  .card-save {
     opacity: 1;
     transform: none;
   }
