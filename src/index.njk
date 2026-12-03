@@ -9,23 +9,37 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
   {# Up to five of the newest featured desktop wallpapers crossfade behind
      the headline, each with a slow zoom (see .hero-slide in style.css). The
      first slide is in the HTML immediately, so the banner paints before any
-     scripts run. #}
+     scripts run.
+     Under 768px the hero is a compact text block on a plain dark
+     background instead: the slides are display:none there, so their
+     1920px images are never downloaded (see "Mobile hero" in style.css).
+     The eyebrow, short subline and Phone | Desktop switch are phone-only. #}
   <section class="search-hero hero-home">
     {% for w in collections.heroWallpapers %}
     <div class="hero-slide" aria-hidden="true" style="--img:url('{{ w.data.displayImage }}');--delay:{{ loop.index0 * 5 }}s"></div>
     {% endfor %}
     <div class="section-inner">
+      <p class="eyebrow hero-eyebrow">Free wallpapers</p>
       <h1 class="search-hero-title">Find your next wallpaper</h1>
       <p class="search-hero-desc">Hand-picked 4K and 8K wallpapers for desktop and mobile. Free, no signup.</p>
+      <p class="hero-sub-mobile">Hand-picked for your phone and desktop. No signup.</p>
 
       <form class="search-bar" action="/search/" method="get">
         <svg class="search-bar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" class="search-bar-input" name="q" placeholder="Search cars, anime, nature..." aria-label="Search wallpapers">
-        <button type="submit" class="search-bar-btn">Search</button>
+        <input type="text" class="search-bar-input" name="q" placeholder="Search cars, anime, nature..." data-placeholder-mobile="Search wallpapers" aria-label="Search wallpapers">
+        <button type="submit" class="search-bar-btn" aria-label="Search">
+          <span class="search-bar-btn-text">Search</span>
+          <svg class="search-bar-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
       </form>
+
+      {{ deviceSwitch("hero-switch") }}
 
       <div class="search-popular">
         <span class="search-popular-label">Popular:</span>
@@ -33,7 +47,7 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
         {% if occupiedCategories["desktop/dark"] %}<a href="/category/desktop/dark/" class="pill">Dark</a>{% endif %}
         {% if occupiedCategories["desktop/nature"] %}<a href="/category/desktop/nature/" class="pill">Nature</a>{% endif %}
         {% if occupiedCategories["desktop/gaming"] %}<a href="/category/desktop/gaming/" class="pill">Gaming</a>{% endif %}
-        {% if occupiedCategories["mobile/iphone"] %}<a href="/category/mobile/iphone/" class="pill">iPhone</a>{% endif %}
+        {% if occupiedCategories["mobile/iphone"] %}<a href="/category/mobile/iphone/" class="pill pill-phone">iPhone</a>{% endif %}
       </div>
     </div>
   </section>
@@ -82,7 +96,7 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
       <div class="section-title-row">
         <h2 class="section-title">Latest drops</h2>
         <div class="section-title-actions">
-          {{ deviceSwitch("section-switch") }}
+          {{ deviceSwitch("section-switch latest-switch") }}
           <a href="/category/desktop/4k/" class="view-all-link" data-view-all data-href-desktop="/category/desktop/4k/" data-href-mobile="/category/mobile/iphone/">View all <span aria-hidden="true">&rarr;</span></a>
         </div>
       </div>

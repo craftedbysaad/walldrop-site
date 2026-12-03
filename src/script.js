@@ -165,6 +165,24 @@ document.querySelectorAll('[data-device-set]').forEach((btn) => {
 
 syncDeviceUI();
 
+// Shorter search placeholder on phones, where the long one gets cut off.
+// Desktop keeps the original text.
+(function swapMobilePlaceholders() {
+  const inputs = document.querySelectorAll('[data-placeholder-mobile]');
+  if (!inputs.length) return;
+  const mq = window.matchMedia('(max-width: 767px)');
+  inputs.forEach((input) => {
+    input.dataset.placeholderDesktop = input.getAttribute('placeholder') || '';
+  });
+  function apply() {
+    inputs.forEach((input) => {
+      input.setAttribute('placeholder', mq.matches ? input.dataset.placeholderMobile : input.dataset.placeholderDesktop);
+    });
+  }
+  apply();
+  mq.addEventListener('change', apply);
+})();
+
 // ==========================================================
 // Category page — filter chips + sort dropdown (real filtering,
 // not decorative). Selection is written to the URL as ?chip=&sort=
@@ -764,5 +782,7 @@ if (surpriseBtn) {
   });
 
   startVisible();
-  window.matchMedia('(max-width: 759px)').addEventListener('change', startVisible);
+  window.matchMedia('(max-width: 767px)').addEventListener('change', startVisible);
+  // On phones the Phone | Desktop switch decides which strip shows.
+  document.addEventListener('walldrop:devicechange', startVisible);
 })();

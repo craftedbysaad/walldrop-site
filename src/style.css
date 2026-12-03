@@ -832,22 +832,136 @@ p {
   outline-offset: 3px;
 }
 
-/* Desktop strip on wide screens, mobile strip on phones. Only the strip
-   that is shown is rendered, so the other one loads nothing. */
+/* Desktop strip on wide screens. On phones the strip follows the Phone |
+   Desktop switch (portrait tiles for Phone). Only the strip that is shown
+   is rendered, so the other one loads nothing. */
 .marquee-mobile {
   display: none;
 }
 
-@media (max-width: 759px) {
+@media (max-width: 767px) {
   .marquee-desktop {
     display: none;
   }
   .marquee-mobile {
     display: block;
   }
+  html[data-device="desktop"] .marquee-desktop {
+    display: block;
+  }
+  html[data-device="desktop"] .marquee-mobile {
+    display: none;
+  }
   .marquee-mobile .track-item {
     width: 110px;
     height: 196px;
+  }
+}
+
+/* ---------- Mobile hero (under 768px) ----------
+   A compact text block on the plain page background: no slideshow, no
+   images, no glow. The slides are display:none, so their images are never
+   downloaded. The pieces below are phone-only; the desktop hero is
+   unchanged. */
+.hero-eyebrow,
+.hero-sub-mobile,
+.format-tabs.hero-switch,
+.search-bar-btn-icon {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .search-hero.hero-home {
+    display: block;
+    min-height: 0;
+    padding: 18px 0 4px;
+    background: linear-gradient(180deg, #0d0d14 0%, var(--bg) 100%);
+  }
+  .hero-home .hero-slide,
+  .search-hero.hero-home::after {
+    display: none;
+  }
+  .hero-eyebrow {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .hero-home .search-hero-title {
+    max-width: none;
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .hero-home .search-hero-desc {
+    display: none;
+  }
+  .hero-sub-mobile {
+    display: block;
+    margin: 6px 0 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .hero-home .search-bar {
+    width: 100%;
+    max-width: none;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line-strong);
+  }
+  .hero-home .search-bar-icon {
+    margin-left: 12px;
+  }
+  .hero-home .search-bar-input {
+    min-height: 44px;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+  }
+  .hero-home .search-bar-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .hero-home .search-bar-btn-text {
+    display: none;
+  }
+  .hero-home .search-bar-btn-icon {
+    display: block;
+  }
+  .format-tabs.hero-switch {
+    display: inline-flex;
+    margin-top: 12px;
+  }
+  .format-tabs.latest-switch {
+    display: none;
+  }
+  /* Popular chips: one row that scrolls sideways, edge to edge, with no
+     visible scrollbar. iPhone comes first on phones. */
+  .hero-home .search-popular {
+    flex-wrap: nowrap;
+    margin: 12px -20px 0;
+    padding: 2px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hero-home .search-popular::-webkit-scrollbar {
+    display: none;
+  }
+  .hero-home .search-popular > * {
+    flex: none;
+  }
+  .hero-home .search-popular-label {
+    order: -2;
+  }
+  .hero-home .pill-phone {
+    order: -1;
+  }
+  /* The strip starts right under the hero. */
+  .hero-home + .marquee,
+  .hero-home ~ .marquee {
+    padding: 14px 0 8px;
   }
 }
 
@@ -2060,9 +2174,6 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   }
   .search-hero {
     padding: 48px 0 40px;
-  }
-  .search-hero.hero-home {
-    padding: 56px 0 44px;
   }
   .search-bar {
     max-width: 100%;
