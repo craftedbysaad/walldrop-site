@@ -76,23 +76,24 @@ layout: base.njk
     </div>
   </section>
 
-  {% if guides.length %}
-  <section class="section detail-related">
-    <div class="section-inner">
-      <h2 class="section-title">Related guides</h2>
-      <div class="guides-grid reveal-group">
-        {% for a in guides.slice(0, 2) %}{{ articleCard(a, false) }}{% endfor %}
-      </div>
-    </div>
-  </section>
-  {% endif %}
-
+  {# Order after the write-up: Related wallpapers first, then Related guides. #}
   {% if relatedList.length %}
   <section class="section detail-related">
     <div class="section-inner">
       <h2 class="section-title">Related wallpapers</h2>
       <div class="{{ 'wallpaper-grid-desktop' if category == 'desktop' else 'wallpaper-grid-mobile' }} reveal-group">
         {% for w in relatedList.slice(0, 4) %}{{ wallpaperCard(w) }}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if guides.length %}
+  <section class="section detail-related">
+    <div class="section-inner">
+      <h2 class="section-title">Related guides</h2>
+      <div class="guides-grid reveal-group">
+        {% for a in guides.slice(0, 2) %}{{ articleCard(a, false) }}{% endfor %}
       </div>
     </div>
   </section>

@@ -5,9 +5,10 @@
 {# Renders an <img>, falling back to the gradient placeholder if the URL
    fails, so a visitor never sees a broken-image icon. When the image
    finishes loading (or fails), the parent gets .is-loaded, which removes
-   the shimmer sweep. fit defaults to "cover". #}
-{% macro mediaOrFallback(src, alt, cssClass, gradientClass, fit="cover", loading="eager") %}
-{% if src %}<img class="{{ cssClass }}" src="{{ src }}" alt="{{ alt }}" loading="{{ loading }}" decoding="async" style="object-fit:{{ fit }};" onload="this.parentElement.classList.add('is-loaded');" onerror="this.style.display='none';this.nextElementSibling.style.display='block';this.parentElement.classList.add('is-loaded');"><div class="{{ cssClass }} {{ gradientClass or 'grad-1' }}" style="display:none;"></div>{% else %}<div class="{{ cssClass }} {{ gradientClass or 'grad-1' }}"></div>{% endif %}
+   the shimmer sweep. fit defaults to "cover". width/height are optional
+   size hints so the browser knows the ratio before the file arrives. #}
+{% macro mediaOrFallback(src, alt, cssClass, gradientClass, fit="cover", loading="eager", width="", height="") %}
+{% if src %}<img class="{{ cssClass }}" src="{{ src }}" alt="{{ alt }}"{% if width and height %} width="{{ width }}" height="{{ height }}"{% endif %} loading="{{ loading }}" decoding="async" style="object-fit:{{ fit }};" onload="this.parentElement.classList.add('is-loaded');" onerror="this.style.display='none';this.nextElementSibling.style.display='block';this.parentElement.classList.add('is-loaded');"><div class="{{ cssClass }} {{ gradientClass or 'grad-1' }}" style="display:none;"></div>{% else %}<div class="{{ cssClass }} {{ gradientClass or 'grad-1' }}"></div>{% endif %}
 {% endmacro %}
 
 {% macro heartIcon() %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>{% endmacro %}
@@ -22,11 +23,12 @@
    the ratio up front so nothing shifts while they load. #}
 {% macro wallpaperCard(w, extraClass="", loading="lazy") %}
 {% set ratio = "ratio-16-9" if w.data.category == "desktop" else "ratio-9-16" %}
-{% set glow = w.data.imageMeta.dominantColor if w.data.imageMeta else "#f5c877" %}
-<div class="wallpaper-card reveal {{ extraClass }}" style="--glow:{{ glow }}" data-category="{{ w.data.category }}" data-subcategory="{{ (w.data.subcategory or '') | lower }}" data-tags="{{ ((w.data.tags or []) | join(',')) | lower }}" data-date="{{ w.data.date | isoDate }}">
+{% set meta = w.data.imageMeta %}
+{% set thumbH = ((480 * meta.height / meta.width) | round) if (meta and meta.width) else (270 if w.data.category == "desktop" else 853) %}
+<div class="wallpaper-card reveal {{ extraClass }}" data-category="{{ w.data.category }}" data-subcategory="{{ (w.data.subcategory or '') | lower }}" data-tags="{{ ((w.data.tags or []) | join(',')) | lower }}" data-date="{{ w.data.date | isoDate }}">
   <a href="{{ w.url }}" class="card-link">
     <div class="thumb {{ ratio }}{{ ' has-image' if w.data.cardImage }}">
-      {{ mediaOrFallback(w.data.cardImage, w.data.imageAlt or w.data.title, "thumb-bg", w.data.gradientClass, "cover", loading) }}
+      {{ mediaOrFallback(w.data.cardImage, w.data.imageAlt or w.data.title, "thumb-bg", w.data.gradientClass, "cover", loading, 480, thumbH) }}
       {% if w.data.imageMeta %}<span class="res-badge">{{ w.data.imageMeta.label }}</span>{% endif %}
     </div>
     <div class="card-info">
@@ -55,7 +57,7 @@
 {% macro articleCard(a, showExcerpt=true, loading="lazy") %}
 <a href="{{ a.url }}" class="article-card reveal">
   <div class="thumb{{ ' has-image' if a.data.featuredImage }}">
-    {{ mediaOrFallback(a.data.featuredImage, a.data.imageAlt or a.data.title, "thumb-bg", a.data.gradientClass, "cover", loading) }}
+    {{ mediaOrFallback(a.data.featuredImage, a.data.imageAlt or a.data.title, "thumb-bg", a.data.gradientClass, "cover", loading, 1200, 675) }}
   </div>
   <div class="card-info">
     <p class="card-eyebrow">{{ a.data.category }}</p>

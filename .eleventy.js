@@ -1,9 +1,63 @@
 const { plainText } = require("./src/_11ty/text-helpers.js");
 const pluginRss = require("@11ty/eleventy-plugin-rss");
+const markdownIt = require("markdown-it");
 const categoriesData = require("./src/_data/categories.json");
+
+// Pipe tables typed into the CMS come back escaped: every row starts with
+// "\|", rows are separated by blank lines, and there's no "|---|" header
+// separator, so markdown shows them as raw text. This rebuilds those runs
+// of rows into a real markdown table before parsing (first row = header).
+// Normal, correctly written tables are left alone. The source files are
+// never changed, so this keeps working after future CMS saves.
+function repairEscapedTables(src) {
+  const lines = src.split(/\r?\n/);
+  const out = [];
+  const isEscapedRow = (l) => /^\s*\\\|.*\|\s*$/.test(l);
+  const isSeparator = (l) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l);
+  let i = 0;
+  while (i < lines.length) {
+    if (!isEscapedRow(lines[i])) {
+      out.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    const rows = [];
+    let j = i;
+    while (j < lines.length && (isEscapedRow(lines[j]) || isSeparator(lines[j]) || lines[j].trim() === "")) {
+      if (lines[j].trim() !== "") rows.push(lines[j].trim().replace(/\\\|/g, "|"));
+      j += 1;
+    }
+    if (rows.length >= 2) {
+      if (!isSeparator(rows[1])) {
+        const cols = rows[0].replace(/^\||\|$/g, "").split("|").length;
+        rows.splice(1, 0, "|" + " --- |".repeat(cols));
+      }
+      out.push("", ...rows, "");
+    } else {
+      out.push(...lines.slice(i, j));
+    }
+    i = j;
+  }
+  return out.join("\n");
+}
 
 module.exports = function (eleventyConfig) {
   eleventyConfig.addPlugin(pluginRss);
+
+  // ============ Markdown ============
+  // Same settings as Eleventy's default (html: true; tables are on in
+  // markdown-it by default), plus: escaped CMS tables are repaired (see
+  // repairEscapedTables above), and every table is wrapped in a scroll box
+  // so wide tables scroll sideways on phones instead of breaking the page.
+  const md = markdownIt({ html: true });
+  const parse = md.parse.bind(md);
+  md.parse = (src, env) => parse(repairEscapedTables(src), env);
+  md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
+  md.renderer.rules.table_close = () => "</table></div>\n";
+  eleventyConfig.setLibrary("md", md);
+
+  // Favicon fallback for browsers and crawlers that ask for /favicon.ico.
+  eleventyConfig.addPassthroughCopy("src/favicon.ico");
 
   // ============ Passthrough copy — static files ship to _site untouched ============
   eleventyConfig.addPassthroughCopy("src/style.css");

@@ -192,7 +192,10 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
   {% endif %}
 
   <!-- ============ NEWSLETTER ============ -->
-  {# Presentation only. No signup endpoint is connected yet. #}
+  {# The form has no signup endpoint yet, so the whole band is switched off
+     by "newsletterEnabled" in src/_data/features.json. Connect an email
+     service (give the form an action), then set that flag to true. #}
+  {% if features.newsletterEnabled %}
   <section class="section reveal newsletter-band">
     <div class="section-inner">
       <div class="newsletter-inner">
@@ -205,3 +208,41 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
       </div>
     </div>
   </section>
+  {% endif %}
+
+{# Structured data: the site itself (with its search, so Google can show a
+   sitebox) and the organization behind it. #}
+{% set social = settings.social or {} %}
+{% set sameAs = [social.twitter, social.instagram, social.pinterest] | select %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": {{ (site.url + "/#website") | jsonify | safe }},
+      "url": {{ (site.url + "/") | jsonify | safe }},
+      "name": {{ settings.title | jsonify | safe }},
+      "description": {{ settings.description | jsonify | safe }},
+      "publisher": { "@id": {{ (site.url + "/#organization") | jsonify | safe }} },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": {{ (site.url + "/search/?q={search_term_string}") | jsonify | safe }}
+        },
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": {{ (site.url + "/#organization") | jsonify | safe }},
+      "name": {{ settings.title | jsonify | safe }},
+      "url": {{ (site.url + "/") | jsonify | safe }},
+      "logo": {{ (site.url + "/favicon.svg") | jsonify | safe }},
+      "email": {{ settings.contactEmail | jsonify | safe }}{% if sameAs.length %},
+      "sameAs": {{ sameAs | jsonify | safe }}{% endif %}
+    }
+  ]
+}
+</script>

@@ -708,7 +708,9 @@ html.no-scroll body {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(7, 7, 11, 0.4), rgba(7, 7, 11, 0.8) 70%, var(--bg));
+  /* An even tint for legible text, then one smooth fade into the page at
+     the bottom. */
+  background: linear-gradient(180deg, rgba(7, 7, 11, 0.5) 0%, rgba(7, 7, 11, 0.5) 45%, var(--bg) 100%);
 }
 
 .search-hero-title {
@@ -830,14 +832,12 @@ html.no-scroll body {
   background-size: cover;
   background-position: center;
   background-color: var(--panel);
-  transition: transform 0.35s var(--ease), filter 0.35s;
+  transition: transform 0.35s var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .track-item:hover {
     transform: translateY(-2px) scale(1.02);
-    /* A wide, faint gold halo outside the tile edge */
-    filter: drop-shadow(0 0 24px rgba(245, 200, 119, 0.3));
   }
 }
 
@@ -1014,29 +1014,8 @@ html.no-scroll body {
   will-change: transform;
 }
 
-/* The colored glow: the wallpaper's own dominant color, faded in behind the
-   card on hover. Only opacity and transform change. */
-.wallpaper-card::after {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  z-index: -1;
-  border-radius: 20px;
-  background: var(--glow);
-  filter: blur(22px);
-  opacity: 0;
-  transform: translateY(10px) scale(0.96);
-  transition: opacity 0.35s, transform 0.35s var(--ease);
-  pointer-events: none;
-}
-
 .wallpaper-card:hover {
   transform: translateY(-6px);
-}
-
-.wallpaper-card:hover::after {
-  opacity: 0.55;
-  transform: none;
 }
 
 .thumb {
@@ -1744,27 +1723,50 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   color: var(--soft);
 }
 
-.article-body table {
-  display: block;
-  width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
+/* Tables: markdown wraps each one in .table-wrap (see .eleventy.js), which
+   scrolls sideways on narrow screens instead of squeezing the columns. */
+.table-wrap {
   margin: 1.6em 0;
-  font-size: 15px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel);
 }
 
-.article-body th,
-.article-body td {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.table-wrap th,
+.table-wrap td {
+  padding: 12px 16px;
   text-align: left;
   vertical-align: top;
+  white-space: nowrap;
 }
 
-.article-body th {
+.table-wrap thead th {
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--line-strong);
   color: var(--text);
   font-family: var(--head);
   font-weight: 500;
+}
+
+.table-wrap tbody tr + tr td {
+  border-top: 1px solid var(--line);
+}
+
+.table-wrap tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.table-wrap td:first-child {
+  color: var(--text);
 }
 
 .article-body code {

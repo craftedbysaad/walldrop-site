@@ -359,9 +359,10 @@ function escapeHtml(str) {
 
 // Mirrors mediaOrFallback in macros.njk: an image that loads or fails gets
 // is-loaded on its parent, which removes the shimmer sweep.
-function mediaMarkup(src, alt, gradientClass, cssClass) {
+function mediaMarkup(src, alt, gradientClass, cssClass, width, height) {
+  const size = width && height ? ` width="${width}" height="${height}"` : '';
   if (src) {
-    return `<img class="${cssClass}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" onload="this.parentElement.classList.add('is-loaded');" onerror="this.style.display='none';this.nextElementSibling.style.display='block';this.parentElement.classList.add('is-loaded');"><div class="${cssClass} ${gradientClass || 'grad-1'}" style="display:none;"></div>`;
+    return `<img class="${cssClass}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${size} loading="lazy" decoding="async" onload="this.parentElement.classList.add('is-loaded');" onerror="this.style.display='none';this.nextElementSibling.style.display='block';this.parentElement.classList.add('is-loaded');"><div class="${cssClass} ${gradientClass || 'grad-1'}" style="display:none;"></div>`;
   }
   return `<div class="${cssClass} ${gradientClass || 'grad-1'}"></div>`;
 }
@@ -375,14 +376,17 @@ function renderWallpaperCard(item) {
   // button, not loaded into a grid tile.
   const cardSrc = item.thumbnail || item.image;
   const hasImage = cardSrc ? ' has-image' : '';
-  const glow = item.dominantColor || '#f5c877';
+  // Same size hint as the server-rendered card: 480px wide at the image's
+  // real ratio (from its '3840 × 2160' resolution string).
+  const dims = String(item.resolution || '').match(/(\d+)\s*[×x]\s*(\d+)/);
+  const thumbH = dims ? Math.round((480 * dims[2]) / dims[1]) : (item.category === 'desktop' ? 270 : 853);
   const badge = item.label ? `<span class="res-badge">${escapeHtml(item.label)}</span>` : '';
   // Favorites ids are the wallpaper's file slug, the last part of its URL.
   const slug = item.slug || String(item.url || '').split('/').filter(Boolean).pop() || '';
-  return `<div class="wallpaper-card reveal" style="--glow:${escapeHtml(glow)}" data-category="${escapeHtml(item.category)}">
+  return `<div class="wallpaper-card reveal" data-category="${escapeHtml(item.category)}">
       <a href="${item.url}" class="card-link">
         <div class="thumb ${ratio}${hasImage}">
-          ${mediaMarkup(cardSrc, item.imageAlt || item.title, item.gradientClass, 'thumb-bg')}
+          ${mediaMarkup(cardSrc, item.imageAlt || item.title, item.gradientClass, 'thumb-bg', 480, thumbH)}
           ${badge}
         </div>
         <div class="card-info">
@@ -436,7 +440,7 @@ function getWallpaperIndex() {
 function renderArticleCard(item) {
   const hasImage = item.image ? ' has-image' : '';
   return `<a href="${item.url}" class="article-card reveal">
-      <div class="thumb${hasImage}">${mediaMarkup(item.image, item.imageAlt, item.gradientClass, 'thumb-bg')}</div>
+      <div class="thumb${hasImage}">${mediaMarkup(item.image, item.imageAlt, item.gradientClass, 'thumb-bg', 1200, 675)}</div>
       <div class="card-info">
         <p class="card-eyebrow">${escapeHtml(item.category)}</p>
         <h3 class="card-title">${escapeHtml(item.title)}</h3>
