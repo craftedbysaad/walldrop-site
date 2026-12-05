@@ -170,20 +170,16 @@ p {
   margin-top: 14px;
 }
 
-.ambient-glow {
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.22;
-  background: var(--acc);
-  pointer-events: none;
-  z-index: 0;
+/* Header band on inner pages (category, search, favorites, categories,
+   articles, about and the other static pages): flat page background and
+   one faint line underneath. The line is an inset shadow rather than a
+   border, so the header keeps exactly the same height. The homepage hero
+   is excluded. */
+.page-intro-section,
+.search-hero:not(.hero-home) {
+  background: var(--bg);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
-
-.ambient-glow-1 { top: -140px; left: -90px; }
-.ambient-glow-2 { right: -110px; bottom: -180px; background: var(--acc2); }
 
 .breadcrumb {
   display: flex;
@@ -1458,29 +1454,6 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 .detail-stage {
   position: relative;
   isolation: isolate;
-}
-
-/* The breathing ambient glow behind the image, in the wallpaper's own color */
-.detail-glow {
-  position: absolute;
-  left: 5%;
-  top: 8%;
-  width: 62%;
-  height: 80%;
-  z-index: -1;
-  border-radius: 50%;
-  background: var(--glow);
-  filter: blur(90px);
-  opacity: 0.4;
-  pointer-events: none;
-  animation: breathe 6s ease-in-out infinite;
-}
-
-@keyframes breathe {
-  50% {
-    opacity: 0.6;
-    transform: scale(1.06);
-  }
 }
 
 .preview-panel {
