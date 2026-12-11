@@ -10,6 +10,22 @@ built for you automatically.
 If you're new to all of this, read this file top to bottom once. It's written
 for a beginner, not a developer.
 
+## What it looks like
+
+Desktop — the homepage "Latest drops" grid:
+
+![WallDrop4K homepage on desktop, showing the Latest drops grid](docs/screenshots/home-grid.webp)
+
+Desktop — a wallpaper page, with resolution, file size and the download button:
+
+![A WallDrop4K wallpaper page showing resolution, file size, format and the Download 8K button](docs/screenshots/wallpaper-page.webp)
+
+Phone — the homepage with the Phone / Desktop switch:
+
+<img src="docs/screenshots/mobile-home.webp" alt="WallDrop4K homepage on a phone, with the Phone and Desktop switch" width="260">
+
+(These images live in `docs/screenshots/` and are only used by this README, not by the site.)
+
 ---
 
 ## 1. How the pieces fit together
