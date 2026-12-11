@@ -13,9 +13,15 @@ Two routes:
   actually push to `GITHUB_REPO`, and hands the token back to the Decap
   admin page via the `postMessage` handshake Decap expects.
 
-Full step-by-step setup instructions (installing Wrangler, logging in,
-setting secrets, deploying, and wiring up the GitHub OAuth App + this
-site's `config.yml`) are in the main project's `README.md`.
+This Worker is already deployed in Cloudflare as `walldrop4k-cms-auth`, and
+`src/admin/config.yml` already points at it (`base_url`). The main project's
+`README.md` (section 4) explains how login fits into the site.
+
+To redeploy it yourself: install Wrangler, run `npx wrangler login`, set the
+two secrets below with `wrangler secret put`, then run `npx wrangler deploy`
+from this folder. The login needs a GitHub OAuth App whose callback URL is
+this Worker's `/callback` address. If the GitHub account or repo name changes,
+update `GITHUB_REPO` in `wrangler.toml` and on the Worker in Cloudflare.
 
 Config:
 
@@ -23,5 +29,5 @@ Config:
 | ---------------------- | ----------------- | --------------------------------------- |
 | `GITHUB_CLIENT_ID`     | secret            | `wrangler secret put GITHUB_CLIENT_ID`     |
 | `GITHUB_CLIENT_SECRET` | secret            | `wrangler secret put GITHUB_CLIENT_SECRET` |
-| `SITE_URL`             | plain var         | `wrangler.toml` → `[vars]`              |
-| `GITHUB_REPO`          | plain var         | `wrangler.toml` → `[vars]`              |
+| `SITE_URL`             | plain var         | `wrangler.toml` → `[vars]` (`https://walldrop4k.site`) |
+| `GITHUB_REPO`          | plain var         | `wrangler.toml` → `[vars]` (`craftedbysaad/walldrop-site`) |
