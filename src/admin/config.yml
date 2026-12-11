@@ -2,17 +2,14 @@ backend:
   name: github
   repo: craftedbysaad/walldrop-site
   branch: main
-  # This site now logs into the CMS via GitHub directly, through a small
-  # OAuth proxy — Cloudflare Pages has no built-in equivalent to Netlify's
-  # Identity + Git Gateway, so that proxy has to be deployed separately
-  # as a Cloudflare Worker (e.g. using a ready-made "decap-cms-oauth" /
-  # "netlify-cms-oauth-provider-for-cloudflare-pages" template).
-  #
-  # TODO once that Worker is deployed:
-  #   1. Set base_url below to the Worker's own URL,
-  #      e.g. https://walldrop4k-cms-auth.<your-subdomain>.workers.dev
-  #   2. auth_endpoint usually stays "auth" — only change it if your
-  #      specific Worker template uses a different route.
+  # Login goes through GitHub, using our own small OAuth proxy: the
+  # Cloudflare Worker in the cms-auth/ folder (deployed in Cloudflare as
+  # "walldrop4k-cms-auth"). Cloudflare Pages has no built-in equivalent to
+  # Netlify's Identity + Git Gateway, so this Worker does that job.
+  #   base_url      = the Worker's own address
+  #   auth_endpoint = the Worker route that starts the login ("auth")
+  # If the GitHub account or repo name ever changes, update `repo` above
+  # and GITHUB_REPO in cms-auth/wrangler.toml and on the Worker in Cloudflare.
   base_url: https://walldrop4k-cms-auth.walldrop4k.workers.dev
   auth_endpoint: auth
 
