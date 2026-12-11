@@ -6,7 +6,9 @@ compatibility_date = "2024-09-23"
 # GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET are set separately as real
 # secrets with `wrangler secret put`, never written here.
 [vars]
-# Update this once you know your real Cloudflare Pages URL (and again if
-# you later connect a custom domain), then run `npx wrangler deploy` again.
+# SITE_URL is the live site address (the only origin allowed to start a
+# login). Change it only if the domain changes, then deploy the Worker again
+# (`npx wrangler deploy`, or edit the variable in the Cloudflare dashboard).
+# GITHUB_REPO is the repository whose push access is checked after login.
 SITE_URL = "https://walldrop4k.site"
 GITHUB_REPO = "craftedbysaad/walldrop-site"
