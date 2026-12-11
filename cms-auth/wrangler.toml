@@ -9,4 +9,4 @@ compatibility_date = "2024-09-23"
 # Update this once you know your real Cloudflare Pages URL (and again if
 # you later connect a custom domain), then run `npx wrangler deploy` again.
 SITE_URL = "https://walldrop4k.site"
-GITHUB_REPO = "walldrop4k-hub/walldrop-site"
+GITHUB_REPO = "craftedbysaad/walldrop-site"
