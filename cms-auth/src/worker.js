@@ -12,9 +12,9 @@
 //   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
 //
 // Required plain vars (set in wrangler.toml — not secret, safe to see):
-//   SITE_URL     e.g. https://walldrop4k.pages.dev — the ONLY origin this
+//   SITE_URL     e.g. https://walldrop4k.site — the ONLY origin this
 //                worker will start a login for, or send a token back to.
-//   GITHUB_REPO  e.g. walldrop4k-hub/walldrop-site — after login, the
+//   GITHUB_REPO  e.g. craftedbysaad/walldrop-site — after login, the
 //                worker checks the GitHub user actually has push access to
 //                this exact repo, and refuses the login otherwise.
 
