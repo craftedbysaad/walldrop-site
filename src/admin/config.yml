@@ -1,6 +1,6 @@
 backend:
   name: github
-  repo: walldrop4k-hub/walldrop-site
+  repo: craftedbysaad/walldrop-site
   branch: main
   # This site now logs into the CMS via GitHub directly, through a small
   # OAuth proxy — Cloudflare Pages has no built-in equivalent to Netlify's
