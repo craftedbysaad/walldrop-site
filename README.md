@@ -1,9 +1,11 @@
 # WallDrop4K
 
+Live site: **https://walldrop4k.site**
+
 This site is built with **Eleventy** (a static site generator) and edited through
 **Decap CMS** (a free content editor that runs in your browser at `/admin`).
-You never hand-write HTML pages anymore — you fill in a form, and the page
-gets built for you automatically.
+You never hand-write HTML pages — you fill in a form, and the page gets
+built for you automatically.
 
 If you're new to all of this, read this file top to bottom once. It's written
 for a beginner, not a developer.
@@ -15,15 +17,33 @@ for a beginner, not a developer.
 - **`src/`** — everything the site is built from: templates, page content,
   and the wallpaper/article data files.
 - **`src/wallpapers/`** — one file per wallpaper. Each file is the *data* for
-  that wallpaper (title, category, resolutions, tags, description...).
-  Eleventy turns every one of these into a real page automatically.
+  that wallpaper (title, category, tags, description...). Eleventy turns every
+  one of these into a real page automatically. Resolution, file size, format
+  and the SD/HD/Full HD/2K/4K/8K label are worked out from the image itself
+  at build time, so you only need to upload the image.
 - **`src/articles/`** — same idea, one file per journal article.
 - **`src/_data/categories.json`** — the list of categories (4K, Gaming,
   iPhone, etc). The nav menu, the footer, and the category pages are all
   generated from this one file — edit a category here and it updates
   everywhere at once.
+- **`src/_data/site.json`** — the site address, the author/operator name and
+  the Google Analytics ID.
+- **`src/_data/settings.json`** — title, tagline, description, contact email
+  and social links (these are also editable from **Site Settings** in the CMS).
+- **`src/_data/features.json`** — on/off switches for parts of the site that
+  aren't ready yet. Right now `newsletterEnabled` is `false`, which hides the
+  newsletter signup band everywhere.
+- **`src/_headers`** and **`src/_redirects`** — Cloudflare Pages reads these
+  for caching/security headers and for old-URL redirects. Add a line to
+  `_redirects` whenever a page's address changes, so old links keep working.
 - **`src/admin/`** — the CMS. This is the form-based editor you'll actually
   use day to day, instead of touching files directly.
+- **`cms-auth/`** — the small Cloudflare Worker that makes "Login with GitHub"
+  work in the CMS (see section 4).
+- **`functions/_middleware.js`** — a Cloudflare Pages Function that redirects
+  the default `walldrop-site.pages.dev` address to `walldrop4k.site`, so only
+  one address ever gets indexed by Google.
+- **`drafts/`** — loose notes that are not part of the site.
 - **`_site/`** — the finished website, built automatically from everything
   above. You never edit this folder by hand — it gets regenerated every time
   you (or Cloudflare) run a build. It's not saved in git.
@@ -56,8 +76,7 @@ This builds the site and opens a local server. Open the address it prints
 running — as you or anyone else edits a file, the page refreshes itself
 automatically. Press `Ctrl+C` in the terminal to stop it.
 
-If you just want to build the site once without previewing it (this is what
-happens automatically when you deploy), run:
+If you just want to build the site once without previewing it, run:
 
 ```
 npm run build
@@ -67,63 +86,70 @@ The finished site appears in the `_site` folder.
 
 ---
 
-## 3. Deploying to Cloudflare Pages
+## 3. Hosting: Cloudflare Pages
 
-1. **Push this project to GitHub** as a repository (if it isn't already).
-2. In the [Cloudflare dashboard](https://dash.cloudflare.com), go to
-   **Workers & Pages → Create → Pages → Connect to Git**, and pick this
-   repository.
-3. When it asks for build settings:
-   - **Build command:** `npm run build`
-   - **Build output directory:** `_site`
-   - Leave everything else as default.
-4. Click **Save and Deploy**. The first build takes a couple of minutes.
-   When it's done, Cloudflare gives you a URL like
-   `https://walldrop-site.pages.dev` — that's your live site.
-5. Every time `main` on GitHub changes (including when the CMS saves an
-   edit), Cloudflare automatically rebuilds and redeploys — you don't have
-   to trigger anything by hand.
+The site is hosted on a Cloudflare Pages project called **walldrop-site**,
+connected to this GitHub repository (`craftedbysaad/walldrop-site`).
 
-## 4. Setting up the CMS (one-time)
+Current settings in the Cloudflare dashboard (**Workers & Pages →
+walldrop-site → Settings**):
 
-This site's CMS logs in through GitHub directly, via a small piece of
-middleware called an **OAuth proxy**. Cloudflare Pages doesn't include one
-built in (Netlify used to provide this automatically — Cloudflare
-doesn't), so it needs to be deployed once as its own small Cloudflare
-Worker. This is the one genuinely technical step in this whole setup —
-it's fine to get help with it if you're not comfortable with Workers.
+- **Production branch:** `main`
+- **Build command:** `npx @11ty/eleventy` (this does the same thing as
+  `npm run build`)
+- **Build output directory:** `_site`
+- **Custom domain:** `walldrop4k.site` (DNS is managed in the same
+  Cloudflare account)
 
-1. Deploy a Decap/Netlify-CMS-compatible **GitHub OAuth Worker**. There
-   are ready-made templates for this — search for "decap-cms-oauth
-   Cloudflare Worker" — that you deploy with a couple of `wrangler`
-   commands after creating a GitHub OAuth App for this repository.
-2. Once it's deployed, you'll have a Worker URL like
-   `https://walldrop4k-cms-auth.<your-subdomain>.workers.dev`.
-3. Set `base_url` in `src/admin/config.yml` to that Worker URL. (This is
-   already done for this site — it points at
-   `https://walldrop4k-cms-auth.walldrop4k.workers.dev`. Only change it if
-   you redeploy the OAuth Worker somewhere else.)
-4. Go to `https://<your-site>.pages.dev/admin/` and log in with your
-   GitHub account. Only people with write access to this repository can
-   actually save changes.
+Every time `main` on GitHub changes — including when the CMS saves an edit —
+Cloudflare automatically rebuilds and redeploys within a minute or two. You
+don't have to trigger anything by hand.
 
-You only ever have to do this once.
+The `main` branch has a GitHub rule (`protect-main`) that blocks force-pushes
+and branch deletion. Normal commits, and saves from the CMS, are not blocked.
+
+`robots.txt` is generated by `src/robots.njk`. Cloudflare also adds its own
+managed block of rules in front of it (it tells AI-training crawlers not to
+copy the site), so the live file is a little longer than what's in this repo.
+
+---
+
+## 4. The CMS and how login works
+
+The CMS lives at **https://walldrop4k.site/admin/**. Saving an entry commits
+it straight to `main`, and Cloudflare rebuilds the site.
+
+Logging in uses GitHub. Cloudflare Pages doesn't include the login middleware
+that Netlify used to provide, so this repo has its own small Cloudflare
+Worker for it, in the **`cms-auth/`** folder (named `walldrop4k-cms-auth` in
+Cloudflare). It only starts a login for requests coming from
+`https://walldrop4k.site`, and after login it checks that the GitHub account
+actually has push access to this repository.
+
+- Only people with write access to this repository can save changes. To let
+  someone edit the site, add them as a collaborator on the repository.
+- `src/admin/config.yml` points at the Worker with `base_url`, and at this
+  repository with `repo: craftedbysaad/walldrop-site`.
+- The Worker's own settings (GitHub OAuth App ID and secret, the site address
+  and the repository name) are kept in Cloudflare, not in this repo. See
+  `cms-auth/README.md`.
+- If the GitHub account name or the repository name ever changes again, update
+  it in three places: `repo:` in `src/admin/config.yml`, `GITHUB_REPO` in
+  `cms-auth/wrangler.toml`, and the `GITHUB_REPO` variable on the Worker in the
+  Cloudflare dashboard.
 
 ### Using the CMS day to day
 
-1. Go to `https://<your-site>.pages.dev/admin/` and log in with GitHub.
+1. Go to `https://walldrop4k.site/admin/` and log in with GitHub.
 2. You'll see three sections in the sidebar: **Wallpapers**, **Articles**,
    and **Site Settings**.
 3. To add a wallpaper: click **Wallpapers → New Wallpaper**, fill in the
-   form (title, whether it's Desktop or Mobile, the category, resolutions,
-   tags, a short description, and — once you have a real image — upload it).
-   Leaving the image field empty is fine for now; the page will show a
-   placeholder color block instead.
-4. Click **Save**. It publishes immediately — Cloudflare picks up the
-   change and rebuilds the site within a minute or two. (If more than one
-   person ever starts editing this site and you want a draft/review step
-   before things go live, switch `publish_mode` back to
-   `editorial_workflow` in `src/admin/config.yml`.)
+   form (title, whether it's Desktop or Mobile, the category, tags, a short
+   description) and upload the image.
+4. Click **Save**. It publishes immediately — there is no draft step. (If
+   more than one person ever starts editing and you want a draft/review step
+   before things go live, switch `publish_mode` back to `editorial_workflow`
+   in `src/admin/config.yml`.)
 
 ### What happens automatically when you add a wallpaper
 
@@ -131,12 +157,14 @@ You don't need to touch any other file. Adding one wallpaper through the CMS
 automatically:
 
 - Creates its own page at `/wallpaper/<its-name>/`
+- Makes the card thumbnails (WebP) for the grids at build time
 - Shows up on its category page (matched by the "Format" + "Subcategory"
   fields you picked)
 - Appears in "Latest drops" on the homepage (newest first)
 - Appears in "Trending now" on the homepage, if you switched on the
   "Trending" toggle
 - Gets added to `sitemap.xml` automatically, with an image sitemap entry
+- Gets added to `feed.xml` (the RSS feed of the newest 50 wallpapers, which Pinterest can use)
 - Gets a small piece of invisible "ImageObject" metadata (JSON-LD) that
   helps Google understand it's a wallpaper
 
@@ -147,63 +175,57 @@ will pick it up automatically the next time the site builds.
 
 ---
 
-## 5. Turning on Google Analytics
+## 5. Google Analytics
 
-**Still a placeholder — not done yet.** Open `src/_data/site.json` and
-replace `"G-XXXXXXXXXX"` with your real GA4 measurement ID (it looks like
-`G-` followed by letters and numbers, found in your Google Analytics
-property settings). That's the only change needed — every page already has
-the tracking code in place.
+Google Analytics 4 is switched on. The measurement ID is the `GA_ID` field in
+`src/_data/site.json`, and every page already has the tracking code in place.
+To use a different Analytics property, change that one value.
 
 ---
 
-## 6. Connecting your own domain, and the `url` field
+## 6. The site address (the `url` field)
 
-`src/_data/site.json` currently has `"url": "https://walldrop-site.pages.dev"`
-— the real `*.pages.dev` address this site deploys to. Every URL the site
-generates — canonical links, `sitemap.xml`, `robots.txt`, the Open Graph
-preview image/link used when a page is shared, the structured data on
-wallpaper/article pages, and the contact form's post-submit redirect — is
+`src/_data/site.json` has `"url": "https://walldrop4k.site"`. Every URL the
+site generates — canonical links, `sitemap.xml`, `robots.txt`, `feed.xml`, the
+Open Graph preview image/link used when a page is shared, the structured data
+on wallpaper/article pages, and the contact form's post-submit redirect — is
 built from this one field.
 
-If you later connect a custom domain (in Cloudflare: open your Pages
-project → **Custom domains → Set up a custom domain**, and follow the
-prompts), update this one field to the new domain and everything above
-updates on the next build — nothing else needs editing.
+If the domain ever changes, update this one field and everything above
+updates on the next build.
 
-(The `site_url` / `display_url` lines near the top of
-`src/admin/config.yml` are a separate, smaller thing — they only affect
-the CMS's own "view live" links, and are already kept matching the same
-URL. Update them too if you switch domains.)
+(The `site_url` / `display_url` lines near the top of `src/admin/config.yml`
+are a separate, smaller thing — they only affect the CMS's own "view live"
+links, and are kept matching the same address. Update them too if you switch
+domains.)
 
 ---
 
-## 7. The contact form (Formspree)
+## 7. The contact form (Web3Forms)
 
-**Still a placeholder — not done yet.** The contact page's form posts to
-**Formspree** — a free service that
-emails you form submissions without needing any backend code of your own.
-To turn it on:
+The contact page's form posts to **Web3Forms**, a free service that emails you
+form submissions without needing any backend code of your own. The form's
+public access key is in `src/contact.njk` (this kind of key is designed to
+sit in the page; it is not a secret). Submissions are sent to the email
+address the key is registered to at web3forms.com.
 
-1. Go to [formspree.io](https://formspree.io) and create a free account.
-2. Create a new form there. It gives you an endpoint URL that looks like
-   `https://formspree.io/f/xxxxxxxx`.
-3. Open `src/contact.njk` and replace
-   `REPLACE-WITH-YOUR-FORMSPREE-ID` in the form's `action=` with that
-   endpoint (the full instructions are also in a comment right above the
-   form in that file).
-
-A visitor who submits the form lands on the "Message sent" thank-you
-page, same as before. It also still has a hidden honeypot field (a trap
-field real visitors never fill in) to catch basic spam bots — Formspree
-recognizes it automatically since it's named the way Formspree expects.
+A visitor who submits the form lands on the "Message sent" thank-you page. The
+form also has a hidden spam trap field (`botcheck`) that real visitors never
+see or fill in.
 
 ---
 
 ## 8. A note on the design
 
 The visual design (colors, spacing, glass effects, tabs, grids) lives
-entirely in `src/style.css` and `src/script.js` — the same two files from
-before this migration, just moved into `src/`. None of the content changes
+entirely in `src/style.css` and `src/script.js`. None of the content changes
 you make through the CMS can affect the design; the templates in
 `src/_includes/` control layout, and the stylesheet controls appearance.
+
+Two things in `src/script.js` are saved in each visitor's own browser, not on
+the server:
+
+- **Phone / Desktop switch** (`walldrop_device`) — phone visitors see mobile
+  wallpapers first; desktop wallpapers are one tap away.
+- **Favorites** (`walldrop_favorites`) — the Save heart on each card. There
+  are no accounts.
