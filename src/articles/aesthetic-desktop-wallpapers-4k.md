@@ -10,7 +10,7 @@ imageAlt: "Collage of aesthetic desktop wallpapers 4K: red autumn maple tree,
   bridge, pink sunset beach, and starry purple eyes"
 gradientClass: grad-5
 date: 2026-10-04T11:57:00.000+03:00
-author: Saad Jutt
+author: Muhammad Saad
 readTime: " 5 min read"
 seo:
   title: "Aesthetic Desktop Wallpapers 4K: Fall, Pink & Minimal"

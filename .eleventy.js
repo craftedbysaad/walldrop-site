@@ -123,6 +123,20 @@ module.exports = function (eleventyConfig) {
   // built-in tojson/dump filter).
   eleventyConfig.addFilter("jsonify", (val) => JSON.stringify(val));
 
+  // Size in bytes of a site file, e.g. "/assets/wallpapers/x.png" ->
+  // 2457001, for the RSS <enclosure length>. Reads the source copy under
+  // src/ (passthrough files are byte-identical). Returns 0 if the file is
+  // missing or unreadable, so a bad path never breaks the build.
+  eleventyConfig.addFilter("fileSize", (sitePath) => {
+    try {
+      const rel = decodeURI(String(sitePath || "")).replace(/^\/+/, "");
+      if (!rel) return 0;
+      return require("fs").statSync(require("path").join(__dirname, "src", rel)).size;
+    } catch (e) {
+      return 0;
+    }
+  });
+
   // "https://example.com" -> "example.com", for mentioning the site's
   // own domain in body copy (e.g. the privacy policy) without the
   // scheme reading awkwardly.

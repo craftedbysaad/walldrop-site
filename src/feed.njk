@@ -21,7 +21,7 @@ eleventyExcludeFromCollections: true
 <guid isPermaLink="true">{{ site.url }}{{ w.url }}</guid>
 <description>{{ w.data.metaDescription }}</description>
 <pubDate>{{ w.date | dateToRfc822 }}</pubDate>
-<enclosure url="{{ site.url }}{{ w.data.image }}" type="{{ imgType }}" length="0"/>
+<enclosure url="{{ site.url }}{{ w.data.image }}" type="{{ imgType }}" length="{{ w.data.image | fileSize }}"/>
 <media:content url="{{ site.url }}{{ w.data.image }}" medium="image" type="{{ imgType }}"/>
 </item>
 {%- endif %}
