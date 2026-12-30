@@ -14,7 +14,81 @@ layout: base.njk
    this"), so Related wallpapers below continues with the next six. #}
 {% set relatedBelow = relatedList.slice(6, 12) if isPortrait else relatedList.slice(0, 6) %}
 
-{% set infoPanel %}
+  <section class="section wallpaper-page">
+    <div class="section-inner">
+
+      {{ breadcrumbNav(breadcrumbs) }}
+
+      {# data-current-slug is read by script.js for the "Surprise me" button,
+         so it never picks the wallpaper already on screen. #}
+      <div class="wallpaper-detail{{ ' is-portrait' if isPortrait }}" data-current-slug="{{ page.fileSlug }}" style="--glow:{{ glow }}">
+
+        <div class="detail-stage">
+          <div class="preview-panel">
+            {# The 1920px WebP is what's shown. The download button below links
+               to the original upload. Portrait images are shown whole. #}
+            <img class="preview-media{{ ' ratio-9-16' if category == 'mobile' }}" src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" width="{{ imageMeta.width if imageMeta }}" height="{{ imageMeta.height if imageMeta }}" fetchpriority="high" decoding="async" onload="this.classList.add('is-loaded')">
+          </div>
+        </div>
+
+        {% if isPortrait %}
+        {# Portrait pages: image | info | "More like this" (see "Portrait
+           wallpapers" in style.css). #}
+        <div class="portrait-info">
+          <h1 class="detail-title">{{ title }}</h1>
+          {% set added = date | readableDate %}
+          <p class="portrait-sub">{{ catName }} wallpaper{% if added %} · Added {{ added }}{% endif %}</p>
+
+          {% set dlText = "Download" + ((" " + imageMeta.label + " · " + imageMeta.fileSize) if imageMeta else "") %}
+          {% if image %}
+          {% set dlSize = ("-" + imageMeta.width + "x" + imageMeta.height) if imageMeta else "" %}
+          {% set dlExt = (imageMeta.ext if imageMeta else (image | lower).split('.') | last) | replace("jpeg", "jpg") %}
+          <a href="{{ image }}" download="walldrop4k-{{ page.fileSlug }}{{ dlSize }}.{{ dlExt }}" class="btn btn-primary portrait-download">{{ dlText }}</a>
+          {% else %}
+          <button class="btn btn-primary portrait-download" disabled style="opacity: 0.5; cursor: not-allowed;">{{ dlText }}</button>
+          {% endif %}
+
+          {# Same id as the heart on desktop pages, so script.js runs it
+             unchanged. CSS swaps the label once it's saved. #}
+          <button type="button" class="portrait-save" id="save-btn" data-wallpaper-id="{{ page.fileSlug }}" aria-label="Save to favorites" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path>
+            </svg>
+            <span class="when-unsaved">Save to favorites</span>
+            <span class="when-saved">Remove from favorites</span>
+          </button>
+
+          <div class="portrait-card info-card">
+            <div class="info-row"><span>Resolution</span><span>{% if imageMeta %}{{ imageMeta.dimensions }} · {{ imageMeta.label }}{% endif %}</span></div>
+            <div class="info-row"><span>Format</span><span>{{ imageMeta.format if imageMeta else "" }}</span></div>
+            <div class="info-row"><span>File size</span><span>{{ imageMeta.fileSize if imageMeta else "" }}</span></div>
+            <div class="info-row"><span>Category</span><span>{{ typeLabel }} · {{ catName }}</span></div>
+          </div>
+
+          {% set shownTags = tags | displayTags %}
+          {% if shownTags.length %}
+          <div class="tag-pills">
+            {% for t in shownTags %}<span class="pill">{{ t }}</span>{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="detail-description">
+            {{ content | safe }}
+          </div>
+        </div>
+
+        {% if relatedList.length %}
+        <div class="portrait-card more-like">
+          <div class="more-like-head">
+            <h2 class="sidebar-title">More like this</h2>
+            <a href="/category/mobile/{{ subcategory }}/" class="view-all-link">View all <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="more-like-grid">
+            {% for w in relatedList.slice(0, 6) %}{{ thumbLink(w) }}{% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% else %}
         <aside class="detail-sidebar">
           <h1 class="detail-title">{{ title }}</h1>
 
@@ -51,50 +125,13 @@ layout: base.njk
           </div>
           <p class="download-meta">{{ imageMeta.fileSize if imageMeta else "" }}</p>
         </aside>
-{% endset %}
-
-  <section class="section wallpaper-page">
-    <div class="section-inner">
-
-      {{ breadcrumbNav(breadcrumbs) }}
-
-      {# data-current-slug is read by script.js for the "Surprise me" button,
-         so it never picks the wallpaper already on screen. #}
-      <div class="wallpaper-detail{{ ' is-portrait' if isPortrait }}" data-current-slug="{{ page.fileSlug }}" style="--glow:{{ glow }}">
-
-        {# Portrait only: the image and write-up are one column, the info
-           panel and "More like this" the other. On phones the wrappers
-           disappear (display: contents) and style.css orders the parts:
-           image, info, write-up, More like this. #}
-        {% if isPortrait %}<div class="portrait-info">
-          {{ infoPanel | safe }}
-          {% if relatedList.length %}
-          <div class="more-like">
-            <h2 class="sidebar-title">More like this</h2>
-            <div class="more-like-grid">
-              {% for w in relatedList.slice(0, 6) %}{{ thumbLink(w) }}{% endfor %}
-            </div>
-          </div>
-          {% endif %}
-        </div>
-        <div class="portrait-image">{% endif %}
-
-        <div class="detail-stage">
-          <div class="preview-panel">
-            {# The 1920px WebP is what's shown. The download button below links
-               to the original upload. Portrait images are shown whole. #}
-            <img class="preview-media{{ ' ratio-9-16' if category == 'mobile' }}" src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" width="{{ imageMeta.width if imageMeta }}" height="{{ imageMeta.height if imageMeta }}" fetchpriority="high" decoding="async" onload="this.classList.add('is-loaded')">
-          </div>
-        </div>
-
-        {% if not isPortrait %}{{ infoPanel | safe }}{% endif %}
 
         {# The write-up, under the image. Its headings and paragraphs are
            styled by .detail-description in style.css. #}
         <div class="detail-description">
           {{ content | safe }}
         </div>
-        {% if isPortrait %}</div>{% endif %}
+        {% endif %}
 
       </div>
 

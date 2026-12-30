@@ -209,6 +209,16 @@ module.exports = function (eleventyConfig) {
     const clean = (tags || []).map((t) => String(t).trim().toLowerCase());
     return [...new Set(clean)].filter((t) => t.replace(FORMAT_WORDS, "").trim());
   };
+  // Tags to show on portrait pages: no repeats, and no format-only tags.
+  eleventyConfig.addFilter("displayTags", (tags) => {
+    const seen = new Set();
+    return (tags || []).map((t) => String(t).trim()).filter((t) => {
+      const key = t.toLowerCase();
+      if (seen.has(key) || !key.replace(FORMAT_WORDS, "").trim()) return false;
+      seen.add(key);
+      return true;
+    });
+  });
   eleventyConfig.addFilter("relatedTo", (list, { url, subcategory, tags, text } = {}) => {
     const own = new Set(topicTags(tags));
     const words = ` ${String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;

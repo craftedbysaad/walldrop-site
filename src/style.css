@@ -1671,64 +1671,141 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   padding-left: 1.3em;
 }
 
-/* Portrait wallpapers: image (up to 440px) with the write-up under it, and
-   the info panel with "More like this" filling the rest of the row. */
-.portrait-info,
-.portrait-image {
-  display: contents;
+/* ---------- Portrait wallpapers ----------
+   Below 768px:   image, info, "More like this", stacked.
+   768 to 1099px: image and info side by side, "More like this" below.
+   From 1100px:   three columns. They are 420px, 440px and the rest from
+   1280px; under that the first two shrink so the third stays usable. */
+.wallpaper-detail.is-portrait {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  gap: 24px;
 }
 
 .is-portrait .detail-stage {
-  order: 1;
   width: 100%;
   max-width: 440px;
   margin-inline: auto;
 }
 
-.is-portrait .detail-sidebar { order: 2; }
-.is-portrait .detail-description { order: 3; }
-.is-portrait .more-like { order: 4; }
+.is-portrait .detail-title {
+  margin: 0;
+}
+
+.portrait-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.portrait-download,
+.portrait-save {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  font: 500 15px var(--body);
+}
+
+.portrait-download {
+  margin-top: 20px;
+}
+
+.portrait-save {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.portrait-save:hover {
+  border-color: var(--acc);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.portrait-save.is-saved svg {
+  color: var(--acc2);
+  fill: currentColor;
+}
+
+.portrait-save .when-saved,
+.portrait-save.is-saved .when-unsaved {
+  display: none;
+}
+
+.portrait-save.is-saved .when-saved {
+  display: inline;
+}
+
+.portrait-card {
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.info-card {
+  margin-top: 20px;
+  padding-block: 6px;
+}
+
+.info-card .info-row:last-child {
+  border-bottom: 0;
+}
+
+.is-portrait .detail-description {
+  margin-top: 20px;
+}
+
+.more-like-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.more-like-head .sidebar-title {
+  margin: 0;
+}
 
 .more-like-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
-@media (min-width: 540px) {
+@media (min-width: 768px) {
   .wallpaper-detail.is-portrait {
-    grid-template-columns: minmax(0, min(440px, 42%)) minmax(0, 1fr);
-    grid-template-rows: none;
-    gap: clamp(24px, 3.5vw, 48px);
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    gap: 32px;
   }
-  .portrait-image {
-    display: block;
-    grid-column: 1;
-    grid-row: 1;
+  .more-like {
+    grid-column: 1 / -1;
   }
-  .portrait-info {
-    display: block;
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .is-portrait .detail-sidebar {
-    position: static;
-  }
-  .is-portrait .detail-description {
-    margin-top: 28px;
-  }
-  .is-portrait .more-like {
-    margin-top: 32px;
+  .more-like-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1024px) {
-  .is-portrait .info-rows {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 40px;
+@media (min-width: 1100px) {
+  .wallpaper-detail.is-portrait {
+    grid-template-columns: minmax(0, 420px) minmax(0, 440px) minmax(260px, 1fr);
+    gap: 40px;
+    align-items: start;
   }
-  .is-portrait .download-row {
-    max-width: 420px;
+  .more-like {
+    grid-column: auto;
+  }
+  .more-like-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
