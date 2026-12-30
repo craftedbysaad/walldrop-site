@@ -1801,8 +1801,11 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
     gap: 40px;
     align-items: start;
   }
+  /* Follows the scroll while the image and description are taller. */
   .more-like {
     grid-column: auto;
+    position: sticky;
+    top: 96px;
   }
   .more-like-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
