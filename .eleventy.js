@@ -198,6 +198,31 @@ module.exports = function (eleventyConfig) {
     (list || []).filter((item) => item.data.slug !== slug)
   );
 
+  // Related wallpapers for a wallpaper page or an article, best match first:
+  // same subcategory, then most shared tags, then newest. Never includes the
+  // page itself. Wallpaper pages pass their tags; articles have none, so they
+  // pass "text" (title + excerpt) and a tag counts when it appears there.
+  // Tags that only name the format ("Mobile", "4K wallpaper") are ignored,
+  // since nearly every wallpaper has one.
+  const FORMAT_WORDS = /\b(mobile|desktop|phone|iphone|android|samsung|wallpapers?|4k|8k|hd|ultra)\b/g;
+  const topicTags = (tags) => {
+    const clean = (tags || []).map((t) => String(t).trim().toLowerCase());
+    return [...new Set(clean)].filter((t) => t.replace(FORMAT_WORDS, "").trim());
+  };
+  eleventyConfig.addFilter("relatedTo", (list, { url, subcategory, tags, text } = {}) => {
+    const own = new Set(topicTags(tags));
+    const words = ` ${String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+    return (list || [])
+      .filter((item) => item.url !== url)
+      .map((item) => ({
+        item,
+        sameSub: item.data.subcategory === subcategory ? 1 : 0,
+        shared: topicTags(item.data.tags).filter((t) => own.has(t) || words.includes(` ${t} `)).length,
+      }))
+      .sort((a, b) => b.sameSub - a.sameSub || b.shared - a.shared || b.item.date - a.item.date)
+      .map((r) => r.item);
+  });
+
   // Wallpapers matching one category/subcategory pair — used by
   // category.njk. Plain JS filtering instead of Nunjucks' inline
   // `{% for x in y if ... %}`, which doesn't reliably evaluate

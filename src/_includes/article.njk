@@ -1,7 +1,7 @@
 ---
 layout: base.njk
 ---
-{% from "partials/macros.njk" import articleCard, mediaOrFallback with context %}
+{% from "partials/macros.njk" import articleCard, mediaOrFallback, thumbLink with context %}
 {% from "partials/breadcrumb.njk" import breadcrumbNav %}
 
   <section class="section" style="padding-bottom: 0;">
@@ -41,17 +41,13 @@ layout: base.njk
          Both blocks follow the format the guide is about. #}
       {% set sideType = "mobile" if wallpaperFormat == "mobile" else "desktop" %}
       {% set sideWallpapers = collections.mobileWallpapers if sideType == "mobile" else collections.desktopWallpapers %}
+      {# The article's subcategory is the one its Browse button opens. #}
+      {% set sideRelated = sideWallpapers | relatedTo({ subcategory: browseUrl.split("/")[3], text: title + " " + excerpt }) %}
       <aside class="article-sidebar" aria-label="Browse wallpapers">
         <div class="sidebar-block">
           <h2 class="sidebar-title">Related wallpapers</h2>
           <div class="sidebar-thumbs">
-            {% for w in sideWallpapers.slice(0, 6) %}
-            <a href="{{ w.url }}" class="sidebar-thumb">
-              <div class="thumb {{ 'ratio-9-16' if sideType == 'mobile' else 'ratio-16-9' }}{{ ' has-image' if w.data.cardImage }}">
-                {{ mediaOrFallback(w.data.cardImage, w.data.imageAlt or w.data.title, "thumb-bg", w.data.gradientClass, "cover", "lazy") }}
-              </div>
-            </a>
-            {% endfor %}
+            {% for w in sideRelated.slice(0, 6) %}{{ thumbLink(w) }}{% endfor %}
           </div>
         </div>
         <div class="sidebar-block">

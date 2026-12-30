@@ -39,6 +39,15 @@
 </div>
 {% endmacro %}
 
+{# Small image-only link: the article sidebar and "More like this". #}
+{% macro thumbLink(w) %}
+<a href="{{ w.url }}" class="mini-thumb">
+  <div class="thumb {{ 'ratio-9-16' if w.data.category == 'mobile' else 'ratio-16-9' }}{{ ' has-image' if w.data.cardImage }}">
+    {{ mediaOrFallback(w.data.cardImage, w.data.imageAlt or w.data.title, "thumb-bg", w.data.gradientClass, "cover", "lazy") }}
+  </div>
+</a>
+{% endmacro %}
+
 {# Phone | Desktop switch. Every copy on a page shares one state (the
    data-device attribute on <html>, saved in localStorage), so they all
    stay in sync. CSS marks the active button before any script runs. #}

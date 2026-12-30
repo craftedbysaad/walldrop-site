@@ -45,7 +45,6 @@ body {
   font-family: var(--body);
   font-size: 16px;
   line-height: 1.55;
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -508,6 +507,7 @@ p {
   position: fixed;
   inset: 0;
   z-index: 60;
+  overflow: hidden; /* holds the off-screen drawer */
   background: rgba(3, 3, 6, 0.62);
   opacity: 0;
   visibility: hidden;
@@ -1549,18 +1549,15 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 .preview-media {
   width: 100%;
   height: auto;
+}
+
+.preview-media:not(.ratio-9-16) {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 
-.preview-media.ratio-9-16 {
-  aspect-ratio: 9 / 16;
-  max-height: 80vh;
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto;
-  object-fit: contain;
-}
+/* Portrait wallpapers (.ratio-9-16) fill their column at their own ratio,
+   which the browser knows up front from the width and height attributes. */
 
 .detail-sidebar {
   position: sticky;
@@ -1674,6 +1671,67 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   padding-left: 1.3em;
 }
 
+/* Portrait wallpapers: image (up to 440px) with the write-up under it, and
+   the info panel with "More like this" filling the rest of the row. */
+.portrait-info,
+.portrait-image {
+  display: contents;
+}
+
+.is-portrait .detail-stage {
+  order: 1;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+
+.is-portrait .detail-sidebar { order: 2; }
+.is-portrait .detail-description { order: 3; }
+.is-portrait .more-like { order: 4; }
+
+.more-like-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 540px) {
+  .wallpaper-detail.is-portrait {
+    grid-template-columns: minmax(0, min(440px, 42%)) minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: clamp(24px, 3.5vw, 48px);
+  }
+  .portrait-image {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .portrait-info {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .is-portrait .detail-sidebar {
+    position: static;
+  }
+  .is-portrait .detail-description {
+    margin-top: 28px;
+  }
+  .is-portrait .more-like {
+    margin-top: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .is-portrait .info-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+  .is-portrait .download-row {
+    max-width: 420px;
+  }
+}
+
 /* Related blocks: tighter top spacing so they follow the description closely */
 .section.detail-related {
   padding-top: 40px;
@@ -1700,8 +1758,8 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 
 /* ---------- Article pages ----------
    Below 1100px: one centred column, with the sidebar after the article.
-   From 1100px: the article on the container's left edge and a sticky
-   sidebar on its right edge. */
+   From 1100px: the article column with a sticky sidebar right next to it.
+   Title, images and tables fill the article column; text stays narrower. */
 .article-main,
 .article-sidebar {
   width: 100%;
@@ -1728,13 +1786,13 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   gap: 10px;
 }
 
-.sidebar-thumb,
-.sidebar-thumb .thumb {
+.mini-thumb,
+.mini-thumb .thumb {
   display: block;
   border-radius: 10px;
 }
 
-.sidebar-thumb:hover .thumb-bg {
+.mini-thumb:hover .thumb-bg {
   transform: scale(1.08);
 }
 
@@ -1747,13 +1805,13 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 @media (min-width: 1100px) {
   .article-layout {
     display: grid;
-    grid-template-columns: minmax(0, 720px) 320px;
-    column-gap: 48px;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 48px;
     align-items: start;
   }
   .article-main,
   .article-sidebar {
+    max-width: none;
     margin-inline: 0;
   }
   .article-sidebar {
@@ -1803,7 +1861,7 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 }
 
 /* Text stops at about 70-75 characters per line; images and tables use the
-   full 720px column. */
+   full column width. */
 .article-body > :is(p, ul, ol, blockquote):not(:has(img)) {
   max-width: 36em;
 }
@@ -2592,6 +2650,28 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   .logo-icon {
     width: 42px;
     height: 28px;
+  }
+}
+
+/* 320px phones: Favorites moves into the menu and the logo shrinks a little,
+   so the header fits. */
+.mobile-nav-fav {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  .nav-fav-btn {
+    display: none;
+  }
+  .mobile-nav-fav {
+    display: flex;
+  }
+  .logo-text {
+    font-size: 17px;
+  }
+  .logo-icon {
+    width: 39px;
+    height: 26px;
   }
 }
 

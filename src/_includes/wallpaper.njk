@@ -1,32 +1,20 @@
 ---
 layout: base.njk
 ---
-{% from "partials/macros.njk" import wallpaperCard, articleCard with context %}
+{% from "partials/macros.njk" import wallpaperCard, articleCard, thumbLink with context %}
 {% from "partials/breadcrumb.njk" import breadcrumbNav %}
 {% set cat = categories[category] | findBySlug(subcategory) %}
 {% set typeLabel = "Desktop" if category == "desktop" else "Mobile" %}
 {% set catName = cat.name if cat else subcategory %}
 {% set glow = imageMeta.dominantColor if imageMeta else "#f5c877" %}
 {% set guides = collections.allArticles | byWallpaperFormat(category) %}
-{% set relatedList = (collections.desktopWallpapers if category == "desktop" else collections.mobileWallpapers) | excludeSlug(slug) %}
+{% set relatedList = (collections.desktopWallpapers if category == "desktop" else collections.mobileWallpapers) | relatedTo({ url: page.url, subcategory: subcategory, tags: tags }) %}
+{% set isPortrait = category == "mobile" %}
+{# Portrait pages show the six best matches beside the image ("More like
+   this"), so Related wallpapers below continues with the next six. #}
+{% set relatedBelow = relatedList.slice(6, 12) if isPortrait else relatedList.slice(0, 6) %}
 
-  <section class="section wallpaper-page">
-    <div class="section-inner">
-
-      {{ breadcrumbNav(breadcrumbs) }}
-
-      {# data-current-slug is read by script.js for the "Surprise me" button,
-         so it never picks the wallpaper already on screen. #}
-      <div class="wallpaper-detail" data-current-slug="{{ page.fileSlug }}" style="--glow:{{ glow }}">
-
-        <div class="detail-stage">
-          <div class="preview-panel">
-            {# The 1920px WebP is what's shown. The download button below links
-               to the original upload. Portrait images are shown whole. #}
-            <img class="preview-media{{ ' ratio-9-16' if category == 'mobile' }}" src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" width="{{ imageMeta.width if imageMeta }}" height="{{ imageMeta.height if imageMeta }}" fetchpriority="high" decoding="async" onload="this.classList.add('is-loaded')">
-          </div>
-        </div>
-
+{% set infoPanel %}
         <aside class="detail-sidebar">
           <h1 class="detail-title">{{ title }}</h1>
 
@@ -63,12 +51,50 @@ layout: base.njk
           </div>
           <p class="download-meta">{{ imageMeta.fileSize if imageMeta else "" }}</p>
         </aside>
+{% endset %}
+
+  <section class="section wallpaper-page">
+    <div class="section-inner">
+
+      {{ breadcrumbNav(breadcrumbs) }}
+
+      {# data-current-slug is read by script.js for the "Surprise me" button,
+         so it never picks the wallpaper already on screen. #}
+      <div class="wallpaper-detail{{ ' is-portrait' if isPortrait }}" data-current-slug="{{ page.fileSlug }}" style="--glow:{{ glow }}">
+
+        {# Portrait only: the image and write-up are one column, the info
+           panel and "More like this" the other. On phones the wrappers
+           disappear (display: contents) and style.css orders the parts:
+           image, info, write-up, More like this. #}
+        {% if isPortrait %}<div class="portrait-info">
+          {{ infoPanel | safe }}
+          {% if relatedList.length %}
+          <div class="more-like">
+            <h2 class="sidebar-title">More like this</h2>
+            <div class="more-like-grid">
+              {% for w in relatedList.slice(0, 6) %}{{ thumbLink(w) }}{% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        <div class="portrait-image">{% endif %}
+
+        <div class="detail-stage">
+          <div class="preview-panel">
+            {# The 1920px WebP is what's shown. The download button below links
+               to the original upload. Portrait images are shown whole. #}
+            <img class="preview-media{{ ' ratio-9-16' if category == 'mobile' }}" src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" width="{{ imageMeta.width if imageMeta }}" height="{{ imageMeta.height if imageMeta }}" fetchpriority="high" decoding="async" onload="this.classList.add('is-loaded')">
+          </div>
+        </div>
+
+        {% if not isPortrait %}{{ infoPanel | safe }}{% endif %}
 
         {# The write-up, under the image. Its headings and paragraphs are
            styled by .detail-description in style.css. #}
         <div class="detail-description">
           {{ content | safe }}
         </div>
+        {% if isPortrait %}</div>{% endif %}
 
       </div>
 
@@ -76,13 +102,13 @@ layout: base.njk
   </section>
 
   {# Order after the write-up: Related wallpapers first, then Related guides. #}
-  {% if relatedList.length %}
+  {% if relatedBelow.length %}
   <section class="section detail-related">
     <div class="section-inner">
       <h2 class="section-title">Related wallpapers</h2>
       <div class="{{ 'wallpaper-grid-desktop' if category == 'desktop' else 'wallpaper-grid-mobile' }} reveal-group" data-related>
         {# Six cards; CSS hides any that would leave a half-empty row. #}
-        {% for w in relatedList.slice(0, 6) %}{{ wallpaperCard(w) }}{% endfor %}
+        {% for w in relatedBelow %}{{ wallpaperCard(w) }}{% endfor %}
       </div>
     </div>
   </section>
