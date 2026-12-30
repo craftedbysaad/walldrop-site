@@ -54,6 +54,22 @@ module.exports = function (eleventyConfig) {
   md.parse = (src, env) => parse(repairEscapedTables(src), env);
   md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
   md.renderer.rules.table_close = () => "</table></div>\n";
+  // An image alone in its paragraph that has a title, ![alt](src "Caption"),
+  // becomes a <figure> with the title as a visible caption below it.
+  md.core.ruler.push("image_captions", (state) => {
+    const t = state.tokens;
+    for (let i = 1; i < t.length - 1; i += 1) {
+      const kids = t[i].type === "inline" ? t[i].children : [];
+      if (kids.length !== 1 || kids[0].type !== "image") continue;
+      const title = kids[0].attrGet("title");
+      if (!title || t[i - 1].type !== "paragraph_open" || t[i - 1].hidden) continue;
+      kids[0].attrs = kids[0].attrs.filter(([name]) => name !== "title");
+      t[i - 1].tag = t[i + 1].tag = "figure";
+      const caption = new state.Token("html_inline", "", 0);
+      caption.content = `<figcaption>${md.utils.escapeHtml(title)}</figcaption>`;
+      kids.push(caption);
+    }
+  });
   eleventyConfig.setLibrary("md", md);
 
   // Favicon fallback for browsers and crawlers that ask for /favicon.ico.
@@ -232,8 +248,8 @@ module.exports = function (eleventyConfig) {
   );
 
   // Homepage "Latest drops" — every wallpaper of that format, newest
-  // first, capped at 12 (a multiple of the desktop-tab grid's 4 columns,
-  // so the last row is never left half-empty). Deliberately does NOT
+  // first, capped at 12. style.css hides the extras at widths where 12
+  // would leave a half-empty last row (5 columns show 10). Deliberately does NOT
   // exclude featured/trending items — those are independent flags and
   // can freely overlap with "latest". (Kept as its own collection rather
   // than reusing desktopWallpapers/mobileWallpapers directly just so the

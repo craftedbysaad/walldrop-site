@@ -64,12 +64,12 @@ layout: base.njk
           <p class="download-meta">{{ imageMeta.fileSize if imageMeta else "" }}</p>
         </aside>
 
-      </div>
+        {# The write-up, under the image. Its headings and paragraphs are
+           styled by .detail-description in style.css. #}
+        <div class="detail-description">
+          {{ content | safe }}
+        </div>
 
-      {# The write-up. Its headings and paragraphs are styled by
-         .detail-description in style.css. #}
-      <div class="detail-description">
-        {{ content | safe }}
       </div>
 
     </div>
@@ -80,8 +80,9 @@ layout: base.njk
   <section class="section detail-related">
     <div class="section-inner">
       <h2 class="section-title">Related wallpapers</h2>
-      <div class="{{ 'wallpaper-grid-desktop' if category == 'desktop' else 'wallpaper-grid-mobile' }} reveal-group">
-        {% for w in relatedList.slice(0, 4) %}{{ wallpaperCard(w) }}{% endfor %}
+      <div class="{{ 'wallpaper-grid-desktop' if category == 'desktop' else 'wallpaper-grid-mobile' }} reveal-group" data-related>
+        {# Six cards; CSS hides any that would leave a half-empty row. #}
+        {% for w in relatedList.slice(0, 6) %}{{ wallpaperCard(w) }}{% endfor %}
       </div>
     </div>
   </section>

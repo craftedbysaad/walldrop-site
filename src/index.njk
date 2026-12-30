@@ -89,8 +89,9 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
   <!-- ============ LATEST DROPS ============ -->
   {# One section for both formats (this replaced the separate "Mobile
      wallpapers" block). The Phone | Desktop switch picks which grid shows,
-     see [data-device-panel] in style.css. Phones see at most 8 cards
-     (data-limit-mobile), then the View all button. #}
+     see [data-device-panel] in style.css. Every width shows full rows
+     only, and phones a shorter list (data-limit-mobile, see "Full rows only"
+     in style.css), then the View all button. #}
   <section class="section reveal">
     <div class="section-inner">
       <div class="section-title-row">
@@ -159,13 +160,13 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
 
       <div data-device-panel="desktop">
         <div class="trending-grid-desktop reveal-group" data-limit-mobile="6">
-          {% for w in collections.trendingDesktop %}{{ trendingCard(w) }}{% endfor %}
+          {% for w in collections.trendingDesktop.slice(0, 12) %}{{ trendingCard(w) }}{% endfor %}
         </div>
       </div>
 
       <div data-device-panel="mobile">
         <div class="trending-grid-mobile reveal-group" data-limit-mobile="6">
-          {% for w in collections.trendingMobile %}{{ trendingCard(w) }}{% endfor %}
+          {% for w in collections.trendingMobile.slice(0, 12) %}{{ trendingCard(w) }}{% endfor %}
         </div>
       </div>
 

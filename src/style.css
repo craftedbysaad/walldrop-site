@@ -20,6 +20,10 @@
   --head: "Space Grotesk", system-ui, sans-serif;
   --body: "Inter", system-ui, sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* One container for the header, every section and the footer, so their
+     edges always line up. */
+  --container: 1400px;
+  --gutter: clamp(16px, 2.5vw, 32px);
   box-sizing: border-box;
 }
 
@@ -98,9 +102,9 @@ p {
 .section-inner {
   position: relative;
   z-index: 1;
-  max-width: 1180px;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 0 20px;
+  padding-inline: var(--gutter);
 }
 
 .section {
@@ -312,7 +316,9 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 0 max(20px, calc((100% - 1180px) / 2 + 20px));
+  /* The glass bar and its line stay full width; the content sits on the
+     shared container. */
+  padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
   border-bottom: 1px solid var(--line);
 }
 
@@ -957,8 +963,8 @@ html.no-scroll body {
      visible scrollbar. iPhone comes first on phones. */
   .hero-home .search-popular {
     flex-wrap: nowrap;
-    margin: 12px -20px 0;
-    padding: 2px 20px;
+    margin: 12px calc(-1 * var(--gutter)) 0;
+    padding: 2px var(--gutter);
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -986,19 +992,96 @@ html.no-scroll body {
   to { transform: translateX(-50%); }
 }
 
-/* ---------- Wallpaper cards (one component, used everywhere) ---------- */
+/* ---------- Wallpaper cards (one component, used everywhere) ----------
+   Columns by screen width:
+                    <480  480+  700+  1024+  1280+
+   Desktop (16:9)     2     2     3      4      5
+   Mobile (portrait)  2     3     4      5      6   */
 .wallpaper-grid-desktop,
-.trending-grid-desktop {
+.trending-grid-desktop,
+.wallpaper-grid-mobile,
+.trending-grid-mobile {
+  --cols: 2;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: 14px;
 }
 
-.wallpaper-grid-mobile,
-.trending-grid-mobile {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+@media (min-width: 480px) {
+  .wallpaper-grid-mobile,
+  .trending-grid-mobile { --cols: 3; }
+}
+
+@media (min-width: 700px) {
+  .wallpaper-grid-desktop,
+  .trending-grid-desktop { --cols: 3; }
+  .wallpaper-grid-mobile,
+  .trending-grid-mobile { --cols: 4; }
+}
+
+@media (min-width: 1024px) {
+  .wallpaper-grid-desktop,
+  .trending-grid-desktop { --cols: 4; }
+  .wallpaper-grid-mobile,
+  .trending-grid-mobile { --cols: 5; }
+}
+
+@media (min-width: 1280px) {
+  .wallpaper-grid-desktop,
+  .trending-grid-desktop { --cols: 5; }
+  .wallpaper-grid-mobile,
+  .trending-grid-mobile { --cols: 6; }
+}
+
+/* Full rows only. The page renders 12 cards (homepage) or 6 (related), and
+   the ones that would start a half-empty last row are hidden. Hidden cards
+   are lazy-loaded, so their images are never downloaded.
+   Homepage: 12 cards fill 6, 4 and 3 columns; 5 columns show 10; phones
+   show a shorter list (data-limit-mobile). */
+@media (max-width: 479px) {
+  .wallpaper-grid-mobile[data-limit-mobile="8"] > :nth-child(n + 9),
+  .trending-grid-mobile[data-limit-mobile="6"] > :nth-child(n + 7),
+  .wallpaper-grid-mobile[data-related] > :nth-child(n + 5) {
+    display: none;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 699px) {
+  .wallpaper-grid-mobile[data-limit-mobile="8"] > :nth-child(n + 10),
+  .trending-grid-mobile[data-limit-mobile="6"] > :nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .wallpaper-grid-desktop[data-limit-mobile="8"] > :nth-child(n + 9),
+  .trending-grid-desktop[data-limit-mobile="6"] > :nth-child(n + 7),
+  .wallpaper-grid-desktop[data-related] > :nth-child(n + 5) {
+    display: none;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .wallpaper-grid-mobile[data-related] > :nth-child(n + 5) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .wallpaper-grid-mobile[data-limit-mobile] > :nth-child(n + 11),
+  .trending-grid-mobile[data-limit-mobile] > :nth-child(n + 11),
+  .wallpaper-grid-mobile[data-related] > :nth-child(n + 6),
+  .wallpaper-grid-desktop[data-related] > :nth-child(n + 5) {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .wallpaper-grid-desktop[data-limit-mobile] > :nth-child(n + 11),
+  .trending-grid-desktop[data-limit-mobile] > :nth-child(n + 11),
+  .wallpaper-grid-desktop[data-related] > :nth-child(n + 6) {
+    display: none;
+  }
 }
 
 .wallpaper-card {
@@ -1429,11 +1512,6 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   .section-title-row .view-all-link[data-view-all] {
     display: none;
   }
-  /* Shorter grids on phones: 8 latest, 6 trending. */
-  [data-limit-mobile="8"] > :nth-child(n + 9),
-  [data-limit-mobile="6"] > :nth-child(n + 7) {
-    display: none;
-  }
   /* Phone categories first on phones. */
   .category-grid [data-cat="mobile/iphone"] { order: -4; }
   .category-grid [data-cat="mobile/android"] { order: -3; }
@@ -1441,12 +1519,16 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   .category-grid [data-cat="mobile/amoled"] { order: -1; }
 }
 
-/* ---------- Wallpaper detail page ---------- */
+/* ---------- Wallpaper detail page ----------
+   Image on the left (about 65% of the container) with the write-up under
+   it; the info panel on the right spans both rows, so it stays in view
+   while the write-up scrolls. */
 .wallpaper-detail {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 36px;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 30%, 360px);
+  grid-template-rows: auto 1fr;
+  gap: 36px clamp(28px, 3.5vw, 48px);
   align-items: start;
   padding-top: 8px;
 }
@@ -1483,6 +1565,8 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 .detail-sidebar {
   position: sticky;
   top: 84px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 .detail-title {
@@ -1563,8 +1647,8 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 }
 
 .detail-description {
+  grid-column: 1;
   max-width: 70ch;
-  margin-top: 40px;
   color: var(--soft);
   font-size: 16px;
   line-height: 1.75;
@@ -1608,10 +1692,75 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   }
 }
 
-/* ---------- Article pages ---------- */
+/* Narrow centred column for About, Contact and the message pages */
 .readable {
   max-width: 680px;
   margin: 0 auto;
+}
+
+/* ---------- Article pages ----------
+   Below 1100px: one centred column, with the sidebar after the article.
+   From 1100px: the article on the container's left edge and a sticky
+   sidebar on its right edge. */
+.article-main,
+.article-sidebar {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.article-sidebar {
+  margin-top: 48px;
+}
+
+.sidebar-block + .sidebar-block {
+  margin-top: 28px;
+}
+
+.sidebar-title {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+
+.sidebar-thumbs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sidebar-thumb,
+.sidebar-thumb .thumb {
+  display: block;
+  border-radius: 10px;
+}
+
+.sidebar-thumb:hover .thumb-bg {
+  transform: scale(1.08);
+}
+
+.sidebar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 1100px) {
+  .article-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) 320px;
+    column-gap: 48px;
+    justify-content: space-between;
+    align-items: start;
+  }
+  .article-main,
+  .article-sidebar {
+    margin-inline: 0;
+  }
+  .article-sidebar {
+    position: sticky;
+    top: 96px;
+    margin-top: 0;
+  }
 }
 
 .article-header {
@@ -1647,9 +1796,16 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 }
 
 .article-body {
-  font-size: 17px;
-  line-height: 1.8;
+  font-size: 18px;
+  line-height: 1.7;
   color: #d7d7e2;
+  overflow-wrap: anywhere; /* long pasted URLs wrap instead of overflowing */
+}
+
+/* Text stops at about 70-75 characters per line; images and tables use the
+   full 720px column. */
+.article-body > :is(p, ul, ol, blockquote):not(:has(img)) {
+  max-width: 36em;
 }
 
 .article-body h2 {
@@ -1675,8 +1831,27 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 }
 
 .article-body img {
+  width: 100%;
+  height: auto;
   margin: 1.5em 0;
   border-radius: 14px;
+}
+
+/* An image with a title in the CMS becomes a figure with a caption (see
+   .eleventy.js) */
+.article-body figure {
+  margin: 1.5em 0;
+}
+
+.article-body figure img {
+  margin: 0;
+}
+
+.article-body figcaption {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .article-body ul,
@@ -1988,9 +2163,9 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 }
 
 .footer-inner {
-  max-width: 1180px;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 0 20px;
+  padding-inline: var(--gutter);
 }
 
 .footer-columns {
@@ -2139,31 +2314,12 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 }
 
 @media (min-width: 760px) {
-  .wallpaper-grid-desktop,
-  .trending-grid-desktop {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .wallpaper-grid-mobile,
-  .trending-grid-mobile {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .wallpaper-detail {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
   .footer-columns {
     grid-template-columns: 1.6fr 1fr 1fr 1fr;
   }
 }
 
 @media (min-width: 1000px) {
-  .wallpaper-grid-desktop,
-  .trending-grid-desktop {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .wallpaper-grid-mobile,
-  .trending-grid-mobile {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .article-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2176,10 +2332,16 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
 @media (max-width: 759px) {
   .wallpaper-detail {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     gap: 22px;
   }
   .detail-sidebar {
     position: static;
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .detail-description {
+    margin-top: 18px;
   }
   .download-row .btn-large {
     width: 100%;
@@ -2389,8 +2551,8 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
   /* Category pills: one sideways-scrolling row. */
   .footer-tags {
     flex-wrap: nowrap;
-    margin: 20px -20px 0;
-    padding: 0 20px;
+    margin: 20px calc(-1 * var(--gutter)) 0;
+    padding: 0 var(--gutter);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -2419,7 +2581,7 @@ html[data-device="desktop"] [data-device-panel="mobile"] {
    three icons, and the menu button all fit without horizontal scrolling. */
 @media (max-width: 419px) {
   .header-inner {
-    padding: 0 14px;
+    gap: 4px;
   }
   .logo-text {
     font-size: 18px;

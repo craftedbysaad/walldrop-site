@@ -5,7 +5,8 @@ layout: base.njk
 {% from "partials/breadcrumb.njk" import breadcrumbNav %}
 
   <section class="section" style="padding-bottom: 0;">
-    <div class="section-inner readable">
+    <div class="section-inner article-layout">
+      <div class="article-main">
 
       <!-- ============ BREADCRUMB ============ -->
       {{ breadcrumbNav(breadcrumbs) }}
@@ -32,6 +33,37 @@ layout: base.njk
       <p style="margin-top: 32px;">
         <a href="{{ browseUrl }}" class="btn btn-primary">Browse wallpapers</a>
       </p>
+
+      </div>
+
+      <!-- ============ SIDEBAR ============ -->
+      {# Sticky beside the article from 1100px, below it on smaller screens.
+         Both blocks follow the format the guide is about. #}
+      {% set sideType = "mobile" if wallpaperFormat == "mobile" else "desktop" %}
+      {% set sideWallpapers = collections.mobileWallpapers if sideType == "mobile" else collections.desktopWallpapers %}
+      <aside class="article-sidebar" aria-label="Browse wallpapers">
+        <div class="sidebar-block">
+          <h2 class="sidebar-title">Related wallpapers</h2>
+          <div class="sidebar-thumbs">
+            {% for w in sideWallpapers.slice(0, 6) %}
+            <a href="{{ w.url }}" class="sidebar-thumb">
+              <div class="thumb {{ 'ratio-9-16' if sideType == 'mobile' else 'ratio-16-9' }}{{ ' has-image' if w.data.cardImage }}">
+                {{ mediaOrFallback(w.data.cardImage, w.data.imageAlt or w.data.title, "thumb-bg", w.data.gradientClass, "cover", "lazy") }}
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="sidebar-block">
+          <h2 class="sidebar-title">Browse categories</h2>
+          <div class="sidebar-chips">
+            {% for c in collections.occupiedCategoryCards %}{% if c.type == sideType %}
+            <a href="{{ c.url }}" class="pill">{{ c.name }}</a>
+            {% endif %}{% endfor %}
+          </div>
+        </div>
+        {# Future ad slot: add a third .sidebar-block here. #}
+      </aside>
 
     </div>
   </section>
